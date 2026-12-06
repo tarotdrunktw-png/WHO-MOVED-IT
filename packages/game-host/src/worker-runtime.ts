@@ -48,7 +48,7 @@ export class AuthorityRuntime {
  private fatal(error:unknown){this.stopped=true;this.latest=undefined;this.pending=undefined;this.queue=[];this.emit({kind:'fatal',reason:String(error).slice(0,240)});}
  receive(p:AuthorityRequest){
   if(this.stopped)return;
-  if(p.kind==='commit-ack'){if(this.pending?.serial!==p.serial)return;const pending=this.pending;this.pending=undefined;if(!p.ok){this.fatal('雲端備援未確認，已停止權威運算');return;}if(this.pendingChat){this.emit({kind:'chat',...this.pendingChat});this.pendingChat=undefined;}const a=this.authority!;if(a.interrupting&&a.tick(this.clock.wall())){this.latest=undefined;this.report(pending.initial);return;}this.emit({kind:'views',views:this.ids.map(id=>a.view(id)),paused:a.paused,initial:pending.initial,heartbeat:false});while(!this.pending&&!this.stopped&&this.queue.length)this.receive(this.queue.shift()!);return;}
+  if(p.kind==='commit-ack'){if(this.pending?.serial!==p.serial)return;const pending=this.pending;this.pending=undefined;if(!p.ok){this.fatal('雲端備援未確認，已停止權威運算');return;}if(this.pendingChat){this.emit({kind:'chat',...this.pendingChat});this.pendingChat=undefined;}const a=this.authority!;if(a.interrupting&&a.tick(this.clock.wall(),true)){this.latest=undefined;this.report(pending.initial);return;}this.emit({kind:'views',views:this.ids.map(id=>a.view(id)),paused:a.paused,initial:pending.initial,heartbeat:false});while(!this.pending&&!this.stopped&&this.queue.length)this.receive(this.queue.shift()!);return;}
   if(p.kind==='checkpoint'){if(Number.isSafeInteger(p.request))this.emit({kind:'checkpoint',request:p.request,snapshot:this.pending?undefined:this.checkpoint()});return;}
   if(p.kind==='ack'){if(this.inFlight===p.serial){this.inFlight=undefined;this.sendFrame();}return;}
   if(this.pending){if(p.kind==='input')return;if(this.queue.length>=64){this.fatal('等待雲端備援期間指令佇列已滿');return;}this.queue.push(p);return;}
@@ -69,9 +69,9 @@ export class AuthorityRuntime {
   const before=a.revision;
   try{
    switch(p.kind){
-    case 'command': a.receive(p.id,p.raw);break;
+    case 'command': a.receive(p.id,p.raw,this.clock.wall());break;
     case 'chat': {
-     if(a.paused)throw Error('儀式暫停');
+     if(a.paused||a.handTesting)throw Error('儀式暫停');
      const v=a.view(this.hostId),s=v.publicState;
      const m=this.chat.accept(p.id,p.text,p.members,s,this.clock.wall());
      if(s.phase==='DISCUSSION'&&s.readyIds.includes(p.id))a.receive(p.id,JSON.stringify({kind:'game-command',room:a.room,revision:v.revision,phaseRevision:v.phaseRevision,phase:s.phase,action:'ready',ready:false}));

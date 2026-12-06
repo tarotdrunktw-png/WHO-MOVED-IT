@@ -132,3 +132,9 @@ body:has(.ritual-screen){overflow:hidden}#app:has(.ritual-screen){visibility:hid
 
 /* Phase19 HF03: a non-modal, stationary alert; never covers the board or traps focus. */
 .ritual-screen .spontaneous-notice{box-sizing:border-box;width:min(100%,860px);margin:0;padding:9px 12px;background:#442421;border:1px solid #b07960;border-radius:6px;color:#f2d6b6;font-weight:600;line-height:1.4;overflow-wrap:anywhere;text-align:center;pointer-events:none}
+
+.deduction-panel{padding:10px 12px;border:1px solid #72563d;border-radius:8px;background:#211916;color:#e2c8a4;font-size:13px;display:grid;gap:8px;min-width:0}.deduction-panel[hidden],.deduction-panel [hidden]{display:none!important}.deduction-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}.deduction-panel p{margin:0;overflow-wrap:anywhere}.deduction-panel details>div{max-height:180px;overflow:auto;display:grid;gap:6px;padding:6px}.deduction-panel summary{cursor:pointer}.deduction-panel textarea{width:100%;box-sizing:border-box;min-height:80px;resize:vertical;background:#17130f;color:#e2c8a4;border:1px solid #806347;border-radius:4px;padding:8px}.deduction-panel button{font-size:13px}.deduction-panel button:disabled{opacity:.6}
+
+.deduction-hand,.deduction-mission{border:1px solid #69503c;border-radius:5px;padding:8px;display:grid;gap:5px}.deduction-hand>div{display:flex;flex-wrap:wrap;gap:5px}.deduction-hand>div>p{width:100%}.deduction-hand button{padding:6px 8px}.deduction-mission{background:#35231d;color:#e9c29e}
+
+.deduction-seat-legend{color:#bda589;font-size:12px}.deduction-latest{color:#e3c49a;font-weight:600}.qa-header{flex-wrap:wrap}

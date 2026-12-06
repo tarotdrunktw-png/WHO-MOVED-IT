@@ -1,3 +1,5 @@
+import {HandTest,HAND_TEST_MS} from './hand-test';
+import {Deduction} from './deduction';
 import {navigationBank} from '../../physics/src/board';
 import {discoverClue,discoveredView,CLUE_FIELDS,type ClueKey} from '../../spirit-ai/src/discovery';
 import {planDialogue} from '../../spirit-ai/src/dialogue';
@@ -14,6 +16,10 @@ import type { MatchRules } from '../../shared-protocol/src/game';
 import type { Member } from '../../network-webrtc/src/room';
 export class RoomAuthority {
   private core: GameCore;
+  private deduction=new Deduction();
+  private handTest=new HandTest();
+  get handTesting(){return !!this.handTest.active;}
+  private endHandTest(cancelled=false){if(!this.handTest.finish(cancelled))return false;this.saucer=undefined;this.spirit=undefined;this.spiritSaucer=undefined;this.revision++;this.phaseRevision=this.revision;return true;}
   private spontaneousEnabled=false;
   private spontaneousRandom:RandomSource=secureRandom;
   private spontaneousDue?:number;
@@ -22,17 +28,17 @@ export class RoomAuthority {
   private spontaneousHistory:SpontaneousRecord[]=[];
   /** Enabled in actual multiplayer sessions; explicit opt-in for deterministic core tests. */
   enableSpontaneous(random:RandomSource=secureRandom){this.spontaneousEnabled=true;this.spontaneousRandom=random;}
-  get interrupting(){return !!this.spontaneous;}
-  private endSpontaneous(){const e=this.spontaneous;if(!e)return false;const s=this.core.publicView();this.spontaneousHistory.push({id:e.id,after:s.history.length,round:s.round,answer:[...e.words,'...']});this.spontaneous=undefined;this.saucer=undefined;this.spirit=undefined;this.spiritSaucer=undefined;this.revision++;this.phaseRevision=this.revision;return true;}
+  get interrupting(){return !!this.spontaneous||this.handTesting;}
+  private endSpontaneous(){const e=this.spontaneous;if(!e)return false;const s=this.core.publicView();this.deduction.finish(s,'speech');this.spontaneousHistory.push({id:e.id,after:s.history.length,round:s.round,answer:[...e.words,'...']});this.spontaneous=undefined;this.saucer=undefined;this.spirit=undefined;this.spiritSaucer=undefined;this.revision++;this.phaseRevision=this.revision;return true;}
   private tickSpontaneous(now:number){
     if(this.spontaneous){if(now>=this.spontaneous.until||this.core.phase!=='QUESTION')return this.endSpontaneous();return false;}
     if(!this.spontaneousEnabled||this.paused||this.core.phase!=='QUESTION'||this.spontaneousUsed)return false;
     if(this.spontaneousDue===undefined){if(this.spontaneousRandom()>=SPONTANEOUS_CHANCE){this.spontaneousUsed=true;return false;}this.spontaneousDue=now+SPONTANEOUS_DELAY_MIN+Math.floor(this.spontaneousRandom()*(SPONTANEOUS_DELAY_MAX-SPONTANEOUS_DELAY_MIN));return false;}
     if(now<this.spontaneousDue)return false;
-    this.spontaneousUsed=true;this.spontaneousDue=undefined;this.saucer=undefined;this.spirit=undefined;this.spiritSaucer=undefined;
+    this.spontaneousUsed=true;this.spontaneousDue=undefined;this.deduction.resetMotion();this.saucer=undefined;this.spirit=undefined;this.spiritSaucer=undefined;
     this.revision++;this.phaseRevision=this.revision;this.spontaneous={id:this.revision,until:now+SPONTANEOUS_MS,words:[],stopped:false};return true;
   }
-  private canMove(id:string){if(!this.spontaneous)return this.core.canManipulate(id);const p=this.core.privateView(id);return !this.spontaneous.stopped&&p.fate==='ACTIVE'&&p.faction==='MANIPULATOR';}
+  private canMove(id:string){if(this.handTest.active){const p=this.core.privateView(id);return id!==this.handTest.active.target&&p.fate==='ACTIVE'&&p.faction==='MANIPULATOR';}if(!this.spontaneous)return this.core.canManipulate(id);const p=this.core.privateView(id);return !this.spontaneous.stopped&&p.fate==='ACTIVE'&&p.faction==='MANIPULATOR';}
 
   private ids: Set<string>;
   revision=0;
@@ -71,8 +77,8 @@ export class RoomAuthority {
   setReconnect(ids:readonly string[],until:number,now:number){
     const active=[...new Set(ids)].filter(id=>this.ids.has(id)&&!this.departed.has(id)).sort();
     if(this.core.publicView().phase==='RESULT')return false;
-    const old=this.reconnect;
-    if(!active.length){if(!old)return false;const elapsed=Math.max(0,now-old.since);if(this.spontaneousDue!==undefined)this.spontaneousDue+=elapsed;this.core.delayDiscussion(elapsed);if(this.briefingUntil)this.briefingUntil+=elapsed;if(this.departure)this.departure.until+=elapsed;this.saucer?.resumeAfterPause(this.revision+1);this.reconnect=undefined;}
+    const old=this.reconnect;if(active.length&&this.handTesting)this.endHandTest(true);
+    if(!active.length){if(!old)return false;const elapsed=Math.max(0,now-old.since);if(this.spontaneousDue!==undefined)this.spontaneousDue+=elapsed;this.deduction.delay(elapsed);this.core.delayDiscussion(elapsed);if(this.briefingUntil)this.briefingUntil+=elapsed;if(this.departure)this.departure.until+=elapsed;this.saucer?.resumeAfterPause(this.revision+1);this.reconnect=undefined;}
     else {if(old&&old.until===until&&old.ids.join('|')===active.join('|'))return false;this.reconnect={since:old?.since??now,until,ids:active};}
     this.revision++;this.phaseRevision=this.revision;return true;
   }
@@ -80,7 +86,7 @@ export class RoomAuthority {
   depart(ids:readonly string[],now:number){
     if(this.core.publicView().phase==='RESULT')return false;
     const fresh=ids.filter(id=>this.ids.has(id)&&!this.departed.has(id));if(!fresh.length)return false;
-    this.endSpontaneous();
+    this.endSpontaneous();this.endHandTest(true);
     for(const id of fresh)this.departed.add(id);
     const fatal=this.ids.size-this.departed.size<4;
     if(fatal)this.briefingUntil=0;
@@ -97,11 +103,11 @@ export class RoomAuthority {
     this.briefingUntil=briefingMs>0?Date.now()+briefingMs:0;
     if(members[0]?.id!==hostId)throw Error('Invalid host');
     this.core=restoredCore??new GameCore(random); this.ids=new Set(members.map(m=>m.id));
-    if(!restoredCore){for(const m of members)this.core.addPlayer(m.id,m.name);this.core.start(rules);this.setSpiritProfile(crypto.getRandomValues(new Uint32Array(1))[0]);}
+    if(!restoredCore){for(const m of members)this.core.addPlayer(m.id,m.name);this.core.start(rules);this.deduction.assign(members.filter(m=>this.core.privateView(m.id).faction==='MANIPULATOR').map(m=>m.id));this.setSpiritProfile(crypto.getRandomValues(new Uint32Array(1))[0]);}
   }
   private setSpiritProfile(seed:number){this.profileSeed=seed;this.profile=generateSpiritProfile(seed);this.spiritStyle=this.profile.motion;}
   /** Internal capture only. Restore and persistence require a separately fenced protocol. */
-  checkpoint(nowMono:number,nowWall:number){return structuredClone({schema:1 as const,room:this.room,hostId:this.hostId,capturedAt:nowWall,ids:[...this.ids],revision:this.revision,phaseRevision:this.phaseRevision,core:this.core.checkpoint(),ballots:[...this.ballots.entries()],ritualBallots:[...this.ritualBallots],spiritStyle:this.spiritStyle,spontaneousState:{enabled:this.spontaneousEnabled,used:this.spontaneousUsed,due:this.spontaneousDue,active:this.spontaneous,history:this.spontaneousHistory},profileSeed:this.profileSeed,profileVersion:this.profileSeed===undefined?undefined:PROFILE_VERSION,discovered:[...this.discovered],departed:[...this.departed],departure:this.departure,reconnect:this.reconnect,briefingUntil:this.briefingUntil,saucer:this.saucer?.checkpoint(nowMono),spirit:this.spiritSaucer===this.saucer?this.spirit?.checkpoint():undefined});}
+  checkpoint(nowMono:number,nowWall:number){return structuredClone({schema:1 as const,room:this.room,hostId:this.hostId,capturedAt:nowWall,ids:[...this.ids],revision:this.revision,phaseRevision:this.phaseRevision,core:this.core.checkpoint(),ballots:[...this.ballots.entries()],ritualBallots:[...this.ritualBallots],spiritStyle:this.spiritStyle,deductionState:this.deduction.checkpoint(),handTestState:this.handTest.checkpoint(),spontaneousState:{enabled:this.spontaneousEnabled,used:this.spontaneousUsed,due:this.spontaneousDue,active:this.spontaneous,history:this.spontaneousHistory},profileSeed:this.profileSeed,profileVersion:this.profileSeed===undefined?undefined:PROFILE_VERSION,discovered:[...this.discovered],departed:[...this.departed],departure:this.departure,reconnect:this.reconnect,briefingUntil:this.briefingUntil,saucer:this.saucer?.checkpoint(nowMono),spirit:this.spiritSaucer===this.saucer?this.spirit?.checkpoint():undefined});}
   /** Server- or trusted-host-only restore. Does not itself grant authority or migrate network peers. */
   static restore(input:unknown,nowMono:number,nowWall:number,newHost?:{room:string;hostId:string},random?:RandomSource){
     const c=structuredClone(input) as ReturnType<RoomAuthority['checkpoint']>;
@@ -121,6 +127,9 @@ export class RoomAuthority {
     a.ids=new Set(c.ids);a.revision=c.revision+1;a.phaseRevision=a.revision;a.ballots=new Map(c.ballots);a.ritualBallots=new Set(c.ritualBallots);a.spiritStyle=c.spiritStyle;if(c.profileSeed!==undefined){a.setSpiritProfile(c.profileSeed);if(a.spiritStyle!==c.spiritStyle)throw Error('Inconsistent spirit profile');}if(c.discovered?.length){if(!a.profile||c.discovered.some(k=>!s.history.some(h=>discoverClue(a.profile!,h.question,h.answer)?.key===k)))throw Error('Invalid discovery evidence');a.discovered=new Set(c.discovered);}a.departed=new Set(c.departed);a.briefingUntil=c.briefingUntil?c.briefingUntil+shift:0;
     if(c.departure)a.departure={...c.departure,until:c.departure.until+shift};
     if(c.reconnect)a.reconnect={...c.reconnect,since:c.reconnect.since+shift,until:c.reconnect.until+shift};
+    if(c.deductionState!==undefined)a.deduction=Deduction.restore(c.deductionState,ids,c.core.rules!.maxRounds,ids.filter(id=>core.privateView(id).faction==='MANIPULATOR'));else a.deduction.assign(ids.filter(id=>core.privateView(id).faction==='MANIPULATOR'));
+    if(shift>0)a.deduction.delay(shift);
+    if(c.handTestState!==undefined){a.handTest=HandTest.restore(c.handTestState,s,ids,c.core.rules!.maxRounds);if(a.handTest.active&&nowWall>=a.handTest.active.until)a.endHandTest(true);}
     const x=c.spontaneousState;
     if(x!==undefined){
       const validWords=(words:unknown):words is string[]=>Array.isArray(words)&&words.length<=8&&words.every(w=>typeof w==='string'&&w.length>0&&w.length<=256&&w!=='...');
@@ -129,35 +138,39 @@ export class RoomAuthority {
       // Real-time deadline: do not grant extra speaking time after a host handoff.
       if(a.spontaneous&&nowWall>=a.spontaneous.until)a.endSpontaneous();
     }
-    if((s.phase==='ANSWER'||a.spontaneous)&&c.saucer){const players=s.players.map(p=>({name:p.name,missing:p.status==='MISSING'}));a.saucer=NetworkSaucer.restore(room,a.revision,players,nowMono,c.saucer);if(c.spirit&&!core.hasActiveManipulator()){a.spirit=SpiritDriver.restore(c.spirit,players,nowMono,Math.random,a.saucer.deck);a.spiritSaucer=a.saucer;}}
+    if((s.phase==='ANSWER'||a.spontaneous||a.handTesting)&&c.saucer){const players=s.players.map(p=>({name:p.name,missing:p.status==='MISSING'}));a.saucer=NetworkSaucer.restore(room,a.revision,players,nowMono,c.saucer);if(c.spirit&&!core.hasActiveManipulator()){a.spirit=SpiritDriver.restore(c.spirit,players,nowMono,Math.random,a.saucer.deck);a.spiritSaucer=a.saucer;}}
     return a;
   }
-  view(id:string){const peer=viewForAuthenticatedPeer(this.core,id);const profile=this.profile;const disclose=peer.publicState.phase==='RESULT'||peer.privateState?.faction==='MANIPULATOR';return {kind:'game-view' as const,room:this.room,revision:this.revision,...peer,...(this.spontaneousEnabled?{spontaneous:this.spontaneous?structuredClone(this.spontaneous):undefined,spontaneousHistory:structuredClone(this.spontaneousHistory)}:{}),spiritClues:profile?publicSpiritProfile(profile):undefined,spiritDiscoveries:profile?discoveredView(profile,this.discovered):undefined,spiritBriefing:profile&&disclose?structuredClone(profile):undefined,phaseRevision:this.phaseRevision,hostTime:Date.now(),departure:this.departure,reconnect:this.reconnect?{...this.reconnect,ids:[...this.reconnect.ids]}:undefined,briefingUntil:this.briefingUntil,vote:{submitted:this.ballots.has(id),count:this.ballots.size}};}
-  receive(id:string,raw:unknown){
-    if(this.paused||this.spontaneous||this.departed.has(id)||!this.ids.has(id)||typeof raw!=='string'||raw.length>2048)throw Error('Invalid command');
+  view(id:string){const peer=viewForAuthenticatedPeer(this.core,id);const profile=this.profile;const disclose=peer.publicState.phase==='RESULT'||peer.privateState?.faction==='MANIPULATOR';return {kind:'game-view' as const,room:this.room,revision:this.revision,...peer,deduction:this.deduction.view(id,peer.publicState),handTest:this.handTest.view(id,peer.publicState),...(this.spontaneousEnabled?{spontaneous:this.spontaneous?structuredClone(this.spontaneous):undefined,spontaneousHistory:structuredClone(this.spontaneousHistory)}:{}),spiritClues:profile?publicSpiritProfile(profile):undefined,spiritDiscoveries:profile?discoveredView(profile,this.discovered):undefined,spiritBriefing:profile&&disclose?structuredClone(profile):undefined,phaseRevision:this.phaseRevision,hostTime:Date.now(),departure:this.departure,reconnect:this.reconnect?{...this.reconnect,ids:[...this.reconnect.ids]}:undefined,briefingUntil:this.briefingUntil,vote:{submitted:this.ballots.has(id),count:this.ballots.size}};}
+  receive(id:string,raw:unknown,wall=Date.now()){
+    if(this.paused||this.spontaneous||this.handTesting||this.departed.has(id)||!this.ids.has(id)||typeof raw!=='string'||raw.length>2048)throw Error('Invalid command');
     const p=JSON.parse(raw);const before=this.core.publicView().phase;
     if(!p||p.kind!=='game-command'||p.room!==this.room||'playerId' in p||!Number.isSafeInteger(p.revision))throw Error('Invalid command');
-    const scoped=(p.action==='ready'||p.action==='vote')&&p.phaseRevision===this.phaseRevision&&p.phase===before&&p.revision>=this.phaseRevision&&p.revision<=this.revision;
-    if(p.revision!==this.revision&&!scoped||p.phaseRevision!==undefined&&(p.action==='ready'||p.action==='vote')&&!scoped||p.action==='vote'&&!scoped)throw Error('Invalid or stale command');
+    const scoped=(p.action==='ready'||p.action==='vote'||p.action==='focus'||p.action==='hand-test')&&p.phaseRevision===this.phaseRevision&&p.phase===before&&p.revision>=this.phaseRevision&&p.revision<=this.revision;
+    if(p.revision!==this.revision&&!scoped||p.phaseRevision!==undefined&&(p.action==='ready'||p.action==='vote'||p.action==='focus'||p.action==='hand-test')&&!scoped||p.action==='vote'&&!scoped)throw Error('Invalid or stale command');
     if(p.action==='question'&&typeof p.text==='string'&&p.text.length<=300)this.core.submitQuestion(id,p.text);
+    else if(p.action==='focus'&&this.core.privateView(id).fate==='ACTIVE')this.deduction.start(id,this.core.publicView(),wall);
+    else if(p.action==='hand-test'&&typeof p.target==='string'&&this.core.privateView(id).fate==='ACTIVE'){if(this.handTest.vote(id,p.target,this.core.publicView(),wall,secureRandom)){this.core.delayDiscussion(HAND_TEST_MS);this.saucer=undefined;this.spirit=undefined;this.spiritSaucer=undefined;this.phaseRevision=this.revision+1;}}
     else if(p.action==='board-page')throw Error('Select category or page with the saucer');
     else if(p.action==='ready'&&typeof p.ready==='boolean')this.core.setReady(id,p.ready);
     else if(p.action==='vote')this.cast(id,p.choices,p.ritual);
     else throw Error('Unsupported command');
     this.revision++;this.transition(before);
-    if(p.action==='question'){this.spontaneousUsed=false;this.spontaneousDue=undefined;this.saucer=undefined;this.lastPageChange=this.pageHoldUntil=-Infinity;}
+    if(p.action==='question'){this.deduction.resetMotion();this.spontaneousUsed=false;this.spontaneousDue=undefined;this.saucer=undefined;this.lastPageChange=this.pageHoldUntil=-Infinity;}
   }
-  private ensureSaucer(now:number){if(this.core.phase!=='ANSWER'&&!this.spontaneous){this.saucer=undefined;this.spirit=undefined;this.spiritSaucer=undefined;return;}if(this.saucer)return this.saucer;const s=this.core.publicView();return this.saucer=new NetworkSaucer(this.room,this.revision,s.players.map(p=>({name:p.name,missing:p.status==='MISSING'})),now,this.profile?makePublicDeck(this.spontaneous?'':s.currentQuestion??'',publicSpiritProfile(this.profile).traits,`${this.room}:${s.round}:${s.history.length}${this.spontaneous?':speech:'+this.spontaneous.id:''}`,this.profile.clue):undefined);}
+  private ensureSaucer(now:number){if(this.core.phase!=='ANSWER'&&!this.spontaneous&&!this.handTesting){this.saucer=undefined;this.spirit=undefined;this.spiritSaucer=undefined;return;}if(this.saucer)return this.saucer;const s=this.core.publicView();return this.saucer=new NetworkSaucer(this.room,this.revision,s.players.map(p=>({name:p.name,missing:p.status==='MISSING'})),now,this.profile?makePublicDeck(this.spontaneous?'':s.currentQuestion??'',publicSpiritProfile(this.profile).traits,`${this.room}:${s.round}:${s.history.length}${this.spontaneous?':speech:'+this.spontaneous.id:this.handTesting?':hand-test:'+s.round:''}`,this.profile.clue):undefined);}
   saucerInput(id:string,p:unknown,now:number){if(this.paused||this.departed.has(id)||!this.ids.has(id)||!validInput(p)||!this.canMove(id))return;this.ensureSaucer(now)?.input(id,p,now);}
   stepSaucer(now:number){
     if(this.paused||this.spontaneous?.stopped)return;const saucer=this.ensureSaucer(now);if(!saucer)return;
-    const autonomous=!this.core.hasActiveManipulator(),beforeLayout=saucer.layoutRevision;
+    const autonomous=!this.core.hasActiveManipulator(),beforeLayout=saucer.layoutRevision,previous={...saucer.position};
+    if(this.handTest.active){const dt=Math.max(0,Math.min(50,now-saucer.lastStepTime));if(autonomous)saucer.position=this.handTest.moveAuto(saucer.position,dt);const {frame,contributors}=saucer.step(now,id=>this.canMove(id));if(dt>0&&(autonomous||contributors.length))this.handTest.observe(Math.hypot(frame.position.x-previous.x,frame.position.y-previous.y),contributors,autonomous);return {frame:{...frame,target:null,elapsed:0,locked:false},changed:false};}
+
     if(autonomous){if(this.spiritSaucer!==saucer){const state=this.core.publicView(),relationship=spiritRelationship(state.history,state.questionerId,state.currentQuestion??'');this.spiritSaucer=saucer;this.spirit=new SpiritDriver(state.currentQuestion??'',state.players.map(p=>({name:p.name,missing:p.status==='MISSING'})),this.spiritStyle,now,Math.random,state.answer.length>0,this.spontaneous&&saucer.deck?planSpontaneous(saucer.deck,this.spontaneousRandom):this.profile&&saucer.deck?planDialogue(state.currentQuestion??'',this.profile,saucer.deck,state.history,state.questionerId,this.core.spiritRage,state.players,this.spontaneousHistory):undefined,spiritTemper(relationship.trust,relationship.hostility,this.core.spiritRage));}if(now>=this.pageHoldUntil)this.spirit!.drive(saucer,now);}else{this.spirit=undefined;this.spiritSaucer=undefined;}
-    const {frame,confirmed}=saucer.step(now,id=>this.canMove(id));let changed=saucer.layoutRevision!==beforeLayout,finished=false;
-    if(confirmed&&(!autonomous||this.spirit!.confirm(confirmed))){const word=confirmed.text;if(confirmed.id.startsWith('control-')){const bank=navigationBank(saucer.bank,confirmed);if(bank!==undefined){if(saucer.switchBank(bank)){changed=true;this.spirit?.resetTarget();}}else if(word==='續言')saucer.nextBank();else if(word==='重述'){if(this.spontaneous)this.spontaneous.words.pop();else this.core.undoWord();changed=true;}else if(word==='止語'){if(this.spontaneous){this.spontaneous.stopped=true;saucer.resumeAfterPause(this.revision+1);changed=true;}else{this.finishTestAnswer();changed=true;finished=true;}}}else{if(this.spontaneous){if(this.spontaneous.words.length<8)this.spontaneous.words.push(word);}else this.core.appendConfirmedWord(word,confirmed.id.startsWith('player-'));changed=true;}}
+    const {frame,confirmed,contributors}=saucer.step(now,id=>this.canMove(id));if(autonomous||contributors.length)this.deduction.observe(Math.hypot(frame.position.x-previous.x,frame.position.y-previous.y),contributors,autonomous);let changed=saucer.layoutRevision!==beforeLayout,finished=false;
+    if(confirmed&&(!autonomous||this.spirit!.confirm(confirmed))){const word=confirmed.text;if(confirmed.id.startsWith('control-')){const bank=navigationBank(saucer.bank,confirmed);if(bank!==undefined){this.deduction.confirm();if(saucer.switchBank(bank)){changed=true;this.spirit?.resetTarget();}}else if(word==='續言')saucer.nextBank();else if(word==='重述'){this.deduction.confirm(undefined,true);if(this.spontaneous)this.spontaneous.words.pop();else this.core.undoWord();changed=true;}else if(word==='止語'){this.deduction.confirm();if(this.spontaneous){this.spontaneous.stopped=true;saucer.resumeAfterPause(this.revision+1);changed=true;}else{this.finishTestAnswer();changed=true;finished=true;}}}else{if(this.spontaneous){if(this.spontaneous.words.length<8){this.spontaneous.words.push(word);this.deduction.confirm(word);}}else{this.core.appendConfirmedWord(word,confirmed.id.startsWith('player-'));this.deduction.confirm(word);}changed=true;}}
     if(changed&&!finished)this.revision++;return {frame:saucer.layoutRevision!==beforeLayout?{...frame,bank:saucer.bank,layoutRevision:saucer.layoutRevision,position:{...saucer.position},target:null,elapsed:0,locked:false}:{...frame,bank:saucer.bank},changed};
   }
-  finishTestAnswer(){if(this.paused||this.spontaneous)throw Error('Ritual paused');const before=this.core.publicView().phase;this.core.finishAnswer(Date.now());const record=this.core.publicView().history.at(-1);if(this.profile&&record){const found=discoverClue(this.profile,record.question,record.answer);if(found)this.discovered.add(found.key);}this.saucer=undefined;this.revision++;this.transition(before);}
-  tick(now:number){if(this.tickSpontaneous(now))return true;if(this.reconnect)return false;if(this.departure)return this.finishDeparture(now);if(this.briefingUntil){if(now<this.briefingUntil)return false;this.briefingUntil=0;this.revision++;this.phaseRevision=this.revision;return true;}const before=this.core.publicView().phase;this.core.tick(now);if(before!==this.core.publicView().phase){this.revision++;this.transition(before);return true;}return false;}
-  abort(){if(this.core.publicView().phase!=='RESULT'){this.endSpontaneous();this.departure=undefined;this.reconnect=undefined;this.briefingUntil=0;const before=this.core.publicView().phase;this.core.abort();this.revision++;this.transition(before);}}
+  finishTestAnswer(){if(this.paused||this.spontaneous||this.handTesting||this.core.phase!=='ANSWER')throw Error('Ritual paused');const before=this.core.publicView().phase;this.deduction.finish(this.core.publicView(),'answer');this.core.finishAnswer(Date.now());const record=this.core.publicView().history.at(-1);if(this.profile&&record){const found=discoverClue(this.profile,record.question,record.answer);if(found)this.discovered.add(found.key);}this.saucer=undefined;this.revision++;this.transition(before);}
+  tick(now:number,afterCommit=false){if(this.handTest.active){if(now>=this.handTest.active.until)return this.endHandTest(afterCommit);return false;}if(this.tickSpontaneous(now))return true;if(this.reconnect)return false;if(!this.paused&&this.deduction.tick(this.core.publicView(),now)){this.revision++;return true;}if(this.departure)return this.finishDeparture(now);if(this.briefingUntil){if(now<this.briefingUntil)return false;this.briefingUntil=0;this.revision++;this.phaseRevision=this.revision;return true;}const before=this.core.publicView().phase;this.core.tick(now);if(before!==this.core.publicView().phase){this.revision++;this.transition(before);return true;}return false;}
+  abort(){if(this.core.publicView().phase!=='RESULT'){this.endSpontaneous();this.endHandTest(true);this.departure=undefined;this.reconnect=undefined;this.briefingUntil=0;const before=this.core.publicView().phase;this.core.abort();this.revision++;this.transition(before);}}
 }
