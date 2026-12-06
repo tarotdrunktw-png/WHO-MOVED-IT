@@ -1,0 +1,45 @@
+import {describe,it,expect,vi} from 'vitest';
+import {RoomAuthority} from '../../packages/game-host/src/authority';
+import {GAME} from '../../packages/shared-protocol/src/constants';
+import {RoomLink} from '../../packages/network-webrtc/src/room';
+const members=(n:number)=>Array.from({length:n},(_,i)=>({id:'p'+i,name:'Player'+i}));
+const make=(n=4,rounds=2)=>new RoomAuthority('room','p0',members(n),{mode:'UNKNOWN',manipulatorWeights:n===6?[1,0,0]:[1,0],maxRounds:rounds,sacrificeProbability:1},()=>.5);
+const packet=(v:ReturnType<RoomAuthority['view']>,action:string,extra:object)=>JSON.stringify({kind:'game-command',room:'room',revision:v.revision,phaseRevision:v.phaseRevision,phase:v.publicState.phase,action,...extra});
+function discussion(a:RoomAuthority){while(a.view('p0').publicState.phase==='QUESTION'){const v=a.view('p0');a.receive(v.publicState.questionerId!,packet(v,'question',{text:'Q'}));a.finishTestAnswer();}return a.view('p0');}
+function readyAll(a:RoomAuthority){const v=a.view('p0');const p=packet(v,'ready',{ready:true});for(const m of v.publicState.players.filter(m=>m.status==='ACTIVE'))a.receive(m.id,p);return a.view('p0');}
+function ballot(a:RoomAuthority,id:string,choices:string[],v=a.view(id)){a.receive(id,packet(v,'vote',{choices}));}
+describe('Phase 13 discussion and voting',()=>{
+ for(const n of [4,5,6])it(`${n} concurrent ready commands reach a real vote`,()=>{const a=make(n);const d=discussion(a);expect(d.publicState.phase).toBe('DISCUSSION');expect(d.publicState.discussionDeadline!-d.hostTime).toBeGreaterThanOrEqual(GAME.discussionMs-100);expect(readyAll(a).publicState.phase).toBe('VOTE');expect(()=>a.receive('p0',packet(d,'ready',{ready:true}))).toThrow();});
+ it('opens at exactly six minutes, not earlier',()=>{const a=make();const d=discussion(a);const deadline=d.publicState.discussionDeadline!;expect(a.tick(deadline-1)).toBe(false);expect(a.tick(deadline)).toBe(true);expect(a.view('p0').publicState.phase).toBe('VOTE');});
+ it('validates secret ballots and advances with strict majority',()=>{const a=make();discussion(a);const v=readyAll(a);ballot(a,'p0',['p1'],v);expect(a.view('p0').vote.submitted).toBe(true);expect(a.view('p1').vote).toEqual({submitted:false,count:1});expect(()=>ballot(a,'p0',['p2'],v)).toThrow();expect(()=>ballot(a,'p1',['unknown'],v)).toThrow();expect(()=>ballot(a,'p1',['p0','p1'],v)).toThrow();ballot(a,'p1',['p1'],v);ballot(a,'p2',['p1'],v);ballot(a,'p3',[],v);expect(a.view('p0').publicState.phase).toBe('QUESTION');expect(a.view('p0').publicState.players[1].status).toBe('MISSING');expect(()=>ballot(a,'p0',['p1'],v)).toThrow();discussion(a);const f=readyAll(a);expect(f.publicState.phase).toBe('FINAL_JUDGEMENT');expect(()=>ballot(a,'p1',[],f)).toThrow();for(const id of ['p0','p2','p3'])ballot(a,id,[],f);expect(a.view('p0').publicState.outcome).toBe('SEEKERS_WIN');});
+ it('does not banish a player on a tie',()=>{const a=make();discussion(a);const v=readyAll(a);for(const [i,m] of members(4).entries())ballot(a,m.id,[i<2?'p1':'p2'],v);expect(a.view('p0').publicState.players.every(p=>p.status==='ACTIVE')).toBe(true);expect(a.view('p0').publicState.round).toBe(2);});
+ it('allows a two-suspect final verdict in a six-player match',()=>{const a=new RoomAuthority('room','p0',members(6),{mode:'UNKNOWN',manipulatorWeights:[0,0,1],maxRounds:1,sacrificeProbability:0},()=>.5);discussion(a);const f=readyAll(a);const ids=members(6).filter(m=>a.view(m.id).privateState?.faction==='MANIPULATOR').map(m=>m.id);expect(ids).toHaveLength(2);for(const [i,m] of members(6).entries())ballot(a,m.id,i%2?ids:[...ids].reverse(),f);expect(a.view('p0').publicState.outcome).toBe('SEEKERS_WIN');});
+ it('allows host abort during a vote',()=>{const a=make();discussion(a);const v=readyAll(a);ballot(a,'p0',[],v);a.abort();expect(a.view('p0').publicState.outcome).toBe('ABORTED');expect(a.view('p0').vote.count).toBe(0);expect(()=>ballot(a,'p1',[],v)).toThrow();});
+});
+describe('Phase 13 transport grace',()=>{
+ it('keeps a transiently disconnected link, closes a persistent failure',()=>{class FakePC {connectionState='new';onconnectionstatechange:()=>void=()=>{};ondatachannel:unknown;close(){this.connectionState='closed';}state(s:string){this.connectionState=s;this.onconnectionstatechange();}}vi.useFakeTimers();vi.stubGlobal('RTCPeerConnection',FakePC);let changes=0;const link=new RoomLink(false,()=>{},()=>{changes++;});const pc=link.pc as unknown as FakePC;try{pc.state('disconnected');vi.advanceTimersByTime(14000);expect(pc.connectionState).toBe('disconnected');pc.state('connected');vi.advanceTimersByTime(2000);expect(pc.connectionState).toBe('connected');pc.state('disconnected');vi.advanceTimersByTime(15000);expect(pc.connectionState).toBe('closed');expect(changes).toBe(4);}finally{link.close();vi.unstubAllGlobals();vi.useRealTimers();}});
+});
+
+describe('Hotfix 02B departures',()=>{
+ it('four to three pauses five seconds and ends in extinction',()=>{const a=make(4);const now=Date.now();expect(a.depart(['p3'],now)).toBe(true);expect(a.view('p1').departure?.fatal).toBe(true);expect(a.view('p0').publicState.players[3].status).toBe('MISSING');expect(a.tick(now+4999)).toBe(false);expect(a.tick(now+5000)).toBe(true);expect(a.view('p0').publicState.outcome).toBe('EXTINCTION');expect(a.view('p0').publicState.players.every(p=>p.status==='MISSING')).toBe(true);});
+ it('six to four continues, skips departed questions and rejects departed commands',()=>{const a=make(6);const now=Date.now();a.depart(['p1','p2'],now);expect(a.view('p3').departure?.fatal).toBe(false);expect(()=>a.receive('p0',packet(a.view('p0'),'question',{text:'Q'}))).toThrow();a.tick(now+5000);const d=discussion(a);expect(d.publicState.history.map(q=>q.playerId)).toEqual(['p0','p3','p4','p5']);expect(d.publicState.players.filter(p=>p.status==='MISSING')).toHaveLength(2);expect(()=>a.receive('p1',packet(d,'ready',{ready:true}))).toThrow();expect(readyAll(a).publicState.phase).toBe('VOTE');});
+ it('departed current questioner finishes partial answer and skips later leavers',()=>{const a=make(6);let v=a.view('p0');a.receive('p0',packet(v,'question',{text:'Q'}));a.finishTestAnswer();v=a.view('p0');a.receive('p1',packet(v,'question',{text:'Partial'}));const now=Date.now();a.depart(['p1','p2'],now);a.tick(now+5000);v=a.view('p0');expect(v.publicState.questionerId).toBe('p3');expect(v.publicState.history[1].question).toBe('Partial');});
+ it('five to four pauses discussion and automatically opens voting when all remaining are ready',()=>{const a=make(5);const d=discussion(a);for(const id of ['p0','p1','p2','p3'])a.receive(id,packet(d,'ready',{ready:true}));const now=Date.now();a.depart(['p4'],now);expect(a.view('p0').departure?.fatal).toBe(false);a.tick(now+5000);expect(a.view('p0').publicState.phase).toBe('VOTE');});
+ it('removes departing ballots and invalidates votes targeting a leaver',()=>{const a=make(5);discussion(a);const v=readyAll(a);ballot(a,'p0',['p4'],v);ballot(a,'p4',['p1'],v);ballot(a,'p1',[],v);const now=Date.now();a.depart(['p4'],now);expect(a.view('p0').vote.count).toBe(1);a.tick(now+5000);expect(a.view('p0').vote.submitted).toBe(false);for(const id of ['p0','p2','p3'])ballot(a,id,[]);expect(a.view('p0').publicState.round).toBe(2);});
+ it('extends the discussion deadline during a nonfatal pause',()=>{const a=make(5);const d=discussion(a);const now=Date.now();a.depart(['p4'],now);expect(a.view('p0').publicState.discussionDeadline).toBe(d.publicState.discussionDeadline!+5000);a.tick(now+5000);expect(a.view('p0').publicState.phase).toBe('DISCUSSION');});
+});
+
+ describe('Phase 14 secret roles',()=>{
+  it('keeps roles private and enforces the briefing deadline',()=>{
+   const members=Array.from({length:6},(_,i)=>({id:'r'+i,name:'R'+i}));
+   const a=new RoomAuthority('role-room','r0',members,{mode:'UNKNOWN',manipulatorWeights:[0,0,1],maxRounds:2,sacrificeProbability:0},()=>.1,5000);
+   const v=a.view('r0');expect(a.paused).toBe(true);expect(v.reveal).toBeNull();
+   expect(()=>a.receive('r0',JSON.stringify({kind:'game-command',room:'role-room',revision:a.revision,action:'question',text:'Q'}))).toThrow();
+   expect(a.tick(v.briefingUntil-1)).toBe(false);expect(a.tick(v.briefingUntil)).toBe(true);expect(a.paused).toBe(false);
+   for(const m of members){const view=a.view(m.id);expect(view.privateState?.id).toBe(m.id);expect(view.reveal).toBeNull();expect(JSON.stringify(view.publicState)).not.toMatch(/faction|fate|MANIPULATOR/);}
+   a.abort();expect(a.view('r0').reveal?.filter(p=>p.faction==='MANIPULATOR')).toHaveLength(2);
+  });
+  it('supports zero and one manipulator without exposing the count',()=>{
+   for(const n of [4,5,6])for(const count of [0,1]){const members=Array.from({length:n},(_,i)=>({id:'r'+i,name:'R'+i}));const w=Array.from({length:n===6?3:2},(_,i)=>i===count?1:0);const a=new RoomAuthority('r','r0',members,{mode:count?'CLASSIC':'UNKNOWN',manipulatorWeights:w,maxRounds:2,sacrificeProbability:0},()=>.1);expect(a.view('r0').reveal).toBeNull();a.abort();expect(a.view('r0').reveal?.filter(p=>p.faction==='MANIPULATOR')).toHaveLength(count);}
+  });
+ });

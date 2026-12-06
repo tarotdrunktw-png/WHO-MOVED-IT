@@ -1,0 +1,28 @@
+import { gather,parsePacket,parseSignal,type Packet } from '../../../packages/network-webrtc/src/diagnostic';
+export function mountPeerTest(container:HTMLElement):()=>void {
+ container.innerHTML=`<p class="hint">兩端手動交換連線碼。預設不使用外部服務；跨網路可選用 Google 公共 STUN（不保證成功）。請只與信任的對象交換連線碼，可能包含網路位址。</p><label class="inline"><input type="checkbox" id="stun">使用公共 STUN</label><div class="peer-actions"><button id="offer">A：建立 Offer</button><button id="answer">B：接收 Offer 並產生 Answer</button><button id="apply">A：套用 Answer</button><button id="close">中斷／重設</button></div><label>對方連線碼<textarea id="remote" rows="5" spellcheck="false"></textarea></label><label>我的連線碼<textarea id="local" rows="5" readonly spellcheck="false"></textarea></label><button id="copy">複製我的連線碼</button><p id="peer-state" role="status"></p><p id="peer-error" role="status"></p><label>測試訊息<input id="message" maxlength="1000" value="你好，碟仙！"></label><div class="peer-actions"><button id="send">發送訊息</button><button id="ping">測量 Ping</button></div><p id="rtt">RTT：—</p><pre id="peer-log" aria-live="polite"></pre>`;
+ const get=<T extends HTMLElement>(id:string)=>container.querySelector<T>('#'+id)!;
+ const local=get<HTMLTextAreaElement>('local'),remote=get<HTMLTextAreaElement>('remote'),stun=get<HTMLInputElement>('stun'),err=get('peer-error'),state=get('peer-state'),log=get('peer-log');
+ let pc:RTCPeerConnection|undefined,dc:RTCDataChannel|undefined,role:'A'|'B'|undefined,busy=false,disposed=false,epoch=0,abort=new AbortController();
+ const pending=new Map<string,number>();let serial=0;let lines:string[]=[];
+ function append(s:string){lines.push(s);lines=lines.slice(-50);log.textContent=lines.join('\n');}
+ function refresh(){if(disposed)return;state.textContent=`Peer: ${pc?.connectionState??'未建立'} | ICE: ${pc?.iceConnectionState??'—'} | Gathering: ${pc?.iceGatheringState??'—'} | DataChannel: ${dc?.readyState??'—'}`;
+ for(const id of ['offer','answer'])get<HTMLButtonElement>(id).disabled=busy||!!pc;
+ get<HTMLButtonElement>('apply').disabled=busy||role!=='A'||pc?.signalingState!=='have-local-offer';
+ for(const id of ['send','ping'])get<HTMLButtonElement>(id).disabled=dc?.readyState!=='open';stun.disabled=!!pc||busy;}
+ function reset(){epoch++;abort.abort();abort=new AbortController();dc?.close();pc?.close();dc=undefined;pc=undefined;role=undefined;busy=false;pending.clear();local.value='';remote.value='';get('rtt').textContent='RTT：—';refresh();}
+ function send(p:Packet){if(dc?.readyState!=='open')throw new Error('DataChannel 未連線');if(dc.bufferedAmount>65536)throw new Error('傳送緩衝區已滿');dc.send(JSON.stringify(p));}
+ function bind(channel:RTCDataChannel){if(dc){channel.close();return;}if(channel.label!=='wmi-diagnostic-v1'){channel.close();return;}dc=channel;const active=()=>dc===channel&&!disposed;
+ channel.onopen=()=>{if(active()){append('DataChannel 已連線');refresh();}};channel.onclose=()=>{if(active()){append('DataChannel 已關閉');refresh();}};channel.onerror=()=>{if(active())append('DataChannel 錯誤');};
+ channel.onmessage=e=>{if(!active())return;const p=parsePacket(e.data);if(!p)return;try{if(p.kind==='text')append('對方：'+p.text);else if(p.kind==='ping')send({v:1,kind:'pong',id:p.id});else{const t=pending.get(p.id);if(t!==undefined){pending.delete(p.id);get('rtt').textContent=`RTT：${(performance.now()-t).toFixed(1)} ms`;}}}catch(e){err.textContent=String(e);}};refresh();}
+ function create(r:'A'|'B'){role=r;const p=new RTCPeerConnection({iceServers:stun.checked?[{urls:'stun:stun.l.google.com:19302'}]:[]});pc=p;const update=()=>{if(pc===p)refresh();};p.onconnectionstatechange=update;p.oniceconnectionstatechange=update;p.onicegatheringstatechange=update;p.onsignalingstatechange=update;p.ondatachannel=e=>{if(pc===p)bind(e.channel);else e.channel.close();};return p;}
+ async function run(fn:(guard:()=>void)=>Promise<void>){if(busy||disposed)return;busy=true;err.textContent='';const token=epoch;const guard=()=>{if(token!==epoch||disposed)throw new Error('已取消');};refresh();try{await fn(guard);}catch(e){if(token===epoch){reset();err.textContent=String(e);}}finally{if(token===epoch&&!disposed){busy=false;refresh();}}}
+ get('offer').onclick=()=>void run(async guard=>{const p=create('A');bind(p.createDataChannel('wmi-diagnostic-v1',{ordered:true}));const offer=await p.createOffer();guard();await p.setLocalDescription(offer);guard();await gather(p,abort.signal);guard();local.value=JSON.stringify(p.localDescription);});
+ get('answer').onclick=()=>void run(async guard=>{const offer=parseSignal(remote.value,'offer');const p=create('B');await p.setRemoteDescription(offer);guard();const answer=await p.createAnswer();guard();await p.setLocalDescription(answer);guard();await gather(p,abort.signal);guard();local.value=JSON.stringify(p.localDescription);});
+ get('apply').onclick=()=>void run(async guard=>{if(!pc||role!=='A')throw new Error('請先建立 Offer');await pc.setRemoteDescription(parseSignal(remote.value,'answer'));guard();});
+ get('close').onclick=()=>{reset();err.textContent='';append('已重設');};
+ get('copy').onclick=async()=>{try{if(!local.value)throw new Error('尚無連線碼');await navigator.clipboard.writeText(local.value);}catch{local.focus();local.select();err.textContent='請按 Ctrl+C 複製選取的連線碼';}};
+ get('send').onclick=()=>{try{const text=get<HTMLInputElement>('message').value;send({v:1,kind:'text',text});append('我：'+text);}catch(e){err.textContent=String(e);}};
+ get('ping').onclick=()=>{try{const now=performance.now();for(const [id,t] of pending)if(now-t>10000)pending.delete(id);if(pending.size>=20)throw new Error('等待 Ping 回應');const id=String(++serial);send({v:1,kind:'ping',id});pending.set(id,now);get('rtt').textContent='RTT：等待回應';}catch(e){err.textContent=String(e);}};
+ refresh();return ()=>{disposed=true;reset();};
+}
