@@ -1,6 +1,6 @@
 import {BASE_WORDS,WORD_BANKS} from './lexicon';
 export type Intent='identity'|'time'|'place'|'sound'|'emotion'|'memory'|'yesno'|'number'|'unknown';
-export type SpiritToken={kind:'base'|'dynamic'|'number';text:string;bank:number|null};
+export type SpiritToken={kind:'base'|'dynamic'|'number'|'player';text:string;bank:number|null};
 const rules:readonly [Intent,RegExp,readonly string[]][]=[
  ['identity',/你是誰|什麼人|你的身分|你的名字|叫什麼/,['無名者','訪客','故人','陌生人']],
  ['time',/何時|什麼時候|幾點|多久|哪一年/,['午夜','從前','很久了','不確定']],

@@ -21,7 +21,7 @@ export class SpiritDriver {
  }
  checkpoint(){return structuredClone({tokens:this.tokens,target:this.target,escape:this.escape,previousId:this.previousId,elapsed:this.elapsed,style:this.style,temper:this.temper});}
  static restore(c:ReturnType<SpiritDriver['checkpoint']>,players:BoardPlayer[],now:number,random:()=>number=Math.random,deck?:PublicDeck){
-  if(!c||!SPIRIT_PERSONALITIES.includes(c.style)||!Array.isArray(c.tokens)||c.tokens.length>256||!c.tokens.every(t=>t&&typeof t.text==='string'&&t.text.length<=256&&(()=>{const mapped=locateToken(t.text);return !!mapped&&mapped.kind===t.kind&&mapped.bank===t.bank||!!deck&&t.kind==='dynamic'&&bankForWord(deck,t.text)===t.bank;})())||!Number.isFinite(c.elapsed)||c.elapsed<0||c.temper!==undefined&&(!Number.isFinite(c.temper)||c.temper<.8||c.temper>1.3))throw Error('Invalid spirit checkpoint');
+  if(!c||!SPIRIT_PERSONALITIES.includes(c.style)||!Array.isArray(c.tokens)||c.tokens.length>256||!c.tokens.every(t=>t&&typeof t.text==='string'&&t.text.length<=256&&(()=>{const mapped=locateToken(t.text);return t.kind==='player'&&t.bank===null&&players.some(p=>p.name===t.text)||!!mapped&&mapped.kind===t.kind&&mapped.bank===t.bank||!!deck&&t.kind==='dynamic'&&bankForWord(deck,t.text)===t.bank;})())||!Number.isFinite(c.elapsed)||c.elapsed<0||c.temper!==undefined&&(!Number.isFinite(c.temper)||c.temper<.8||c.temper>1.3))throw Error('Invalid spirit checkpoint');
   const d=new SpiritDriver('',players,c.style,now,random,true,undefined,c.temper??1);d.tokens=structuredClone(c.tokens);d.elapsed=c.elapsed;
   // Recompute destinations from the board instead of trusting coordinates from a stored target.
   if(c.previousId!==undefined&&typeof c.previousId==='string')d.previousId=c.previousId;return d;

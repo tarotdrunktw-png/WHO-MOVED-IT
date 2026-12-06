@@ -4,7 +4,7 @@ import {planFactualReply} from './factual-reply';
 import {SPIRIT_CASES,DEATH_EVENTS,COLOR_POOL,PROFILE_NAME_POOL,type SpiritProfile} from './profile';
 import {baseWord,bankForWord,hashText,type PublicDeck} from '../../semantic-engine/src/categories';
 import type {SpiritToken} from '../../semantic-engine/src/index';
-import type {QuestionRecord} from '../../shared-protocol/src/game';
+import type {QuestionRecord,PlayerPublic} from '../../shared-protocol/src/game';
 
 // Authority-only fictional dialogue. No external AI or player-data inference.
 const mood:Record<string,readonly string[]>={溫柔型:['別怕','放心'],憂鬱型:['思念','孤單'],暴躁型:['夠了','憤怒'],狡猾型:['秘密','猜猜'],怨恨型:['痛苦','遺憾'],膽怯型:['害怕','救我'],傲慢型:['不必','退下'],童真型:['好奇','開心'],理性型:['事實','原因'],神秘型:['秘密','命運'],冷漠型:['無關','離開'],混亂型:['碎片','忘了']};
@@ -39,7 +39,7 @@ export function dialogueDisposition(p:SpiritProfile,key:ClueKey,history:readonly
  return {kind:'truth',value:trueValue};
 }
 
-export function planDialogue(question:string,p:SpiritProfile,deck:PublicDeck,history:readonly QuestionRecord[],asker:string|null,rage=25):SpiritToken[]{
+export function planDialogue(question:string,p:SpiritProfile,deck:PublicDeck,history:readonly QuestionRecord[],asker:string|null,rage=25,players:readonly PlayerPublic[]=[]):SpiritToken[]{
  const q=clean(question),raw=normalizeQuestion(question),mem=dialogueMemory(p,history,asker),{trust,hostility}=spiritRelationship(history,asker,question),guarded=hostility>=40||trust<=25||rage>=70;
  const tokenCache=new Map<string,SpiritToken|undefined>();
  const token=(text:string):SpiritToken|undefined=>{if(tokenCache.has(text))return tokenCache.get(text);const bank=baseWord(text)?undefined:bankForWord(deck,text);const result:SpiritToken|undefined=baseWord(text)?{kind:/^\d$/.test(text)?'number':'base',text,bank:null}:bank===undefined?undefined:{kind:'dynamic',text,bank};tokenCache.set(text,result);return result;};
@@ -51,6 +51,31 @@ export function planDialogue(question:string,p:SpiritProfile,deck:PublicDeck,his
  const fact=(key:ClueKey)=>{const d=disposition(key);return d.kind==='truth'?clueValue(p,key):d.value;};
  const deathDetails=()=>{const d=disposition('death');return d.kind==='withhold'?[d.value]:[...(DEATH_EVENTS[d.value as keyof typeof DEATH_EVENTS]??[]),d.value];};
  const unknown=()=>reply(['不知']);
+ // Social questions use only the fictional in-game relationship and public roster.
+ // Never infer real appearance, personal information or the player's secret role.
+ const living=players.filter(x=>x.status==='ACTIVE');
+ const named=[...living].sort((a,b)=>b.name.length-a.name.length).find(x=>q.includes(clean(x.name)));
+ const target=named??(/我(?:嗎|呢)?$|理我|相信我|喜歡我|討厭我/.test(q)?living.find(x=>x.id===asker):undefined);
+ const socialScore=(id:string)=>{const r=spiritRelationship(history,id,id===asker?question:'');return r.trust-r.hostility;};
+ const personalGuarded=target?rage>=70||socialScore(target.id)<=10:guarded;
+ const pickPlayer=(candidates:readonly PlayerPublic[])=>{if(!candidates.length)return undefined;return [...candidates].sort((a,b)=>socialScore(b.id)-socialScore(a.id)||hashText(`${p.name}|${p.year}|social|${a.id}`)-hashText(`${p.name}|${p.year}|social|${b.id}`))[0];};
+ const playerReply=(player:PlayerPublic):SpiritToken[]=>[{kind:'player',text:player.name,bank:null}];
+ // Aesthetic comparisons are playful fictional opinions, not visual assessment.
+ if(/(?:誰|哪個|哪位|哪一個).*(?:帥|漂亮|好看|可愛|美|順眼)|(?:最|比較)(?:帥|漂亮|好看|可愛|美)/.test(q)&&/誰|哪個|哪位|哪一個|我們|玩家|訪客|之中/.test(q)){
+  if(guarded)return reply(['不想回答'],['不比較']);
+  if(['童真型','狡猾型','傲慢型'].includes(p.personality.name)){const chosen=pickPlayer(living);if(chosen)return playerReply(chosen);}
+  return reply([p.personality.name==='理性型'?'看不見':p.personality.name==='冷漠型'?'不比較':'各有特色'],['都好看']);
+ }
+ if(/(?:理會|理睬|理我|理他|理她|想聊|聊天|說話|搭理|討厭|喜歡|相信|信任|生.*氣)/.test(q)&&(/訪客|玩家|我們|大家|理我|喜歡我|相信我|討厭我|聊天|想聊|理他|理她/.test(q)||!!named)){
+  const negative=/不(?:想|願|肯)?(?:再)?(?:理會|理睬|理我|理他|理她|搭理|聊|說話|相信|信任|喜歡)|討厭|生.*氣/.test(q.replace(/是不是/g,''));
+  const binary=/嗎$|是不是|是否|會不會|想不想|願不願|有沒有|對不對/.test(q);
+  if(/誰|哪位|哪個/.test(q)&&!target){const chosen=pickPlayer(living);return chosen&&!guarded?playerReply(chosen):reply(['沒有偏好'],['不想回答']);}
+  if(binary)return reply([negative===personalGuarded?'是':'否']);
+  return reply([personalGuarded?'不想聊':'願意聊'],[personalGuarded?'不願':'願意']);
+ }
+ if(/^(?:你|您)?(?:好嗎|在嗎|你好嗎|最近好嗎|吃飽了嗎|累了嗎|睡了嗎|無聊嗎|想聊天嗎)$/.test(q))return reply([guarded?'不想聊':p.personality.name==='憂鬱型'?'孤單':'還好'],['好']);
+ if(/(?:講|說)(?:個|一個)?笑話|好笑嗎|開玩笑|逗你|搞笑|玩遊戲/.test(q))return reply([guarded?'別鬧':p.personality.name==='童真型'?'好有趣':'你猜'],['開玩笑']);
+
  if(!q&&/^(你好|您好|靈體您好|碟仙您好)[！!。]?$/u.test(question.trim()))return reply(['你好'],['是']);
  if(!q||selfOrReal.test(q))return unknown();
  // Resolve the subject before matching keywords. Do not answer another person's biography.
@@ -88,7 +113,7 @@ export function planDialogue(question:string,p:SpiritProfile,deck:PublicDeck,his
   if(/他|她|那個人/.test(q))return reply([fact('relation')]);if(/東西|物品/.test(q))return reply([fact('object')]);
   if(topic==='death')return reply(deathDetails(),[fact('death')]);
   if(topic==='wish'||topic==='object'||topic==='relation')return guarded?reply([fact(topic)]):reply([p.relation,p.object],[p.wish]);
-  if(topic)return reply([fact(topic)]);return reply(['請說清楚']);
+  if(topic)return reply([fact(topic)]);return reply(['再問一次'],['不知']);
  }
  if(/(?:剛才|剛剛|之前|上次)(?:你)?(?:回答|說)了?什麼|你剛剛說什麼/.test(q)&&mem.last)return reply(['之前說',...mem.last.answer],mem.last.answer,['記得']);
  if(/記得|剛才|之前|上次/.test(q)&&mem.last){const topic=mem.personal??mem.latest;if(topic)return reply(['記得',fact(topic)],[fact(topic)]);return reply(['記得']);}
@@ -103,5 +128,6 @@ export function planDialogue(question:string,p:SpiritProfile,deck:PublicDeck,his
  if(questionAttitude(question)==='hostile')return reply([p.personality.name==='膽怯型'?'害怕':'憤怒']);
  // Unknown domains get clarification, not an arbitrary unrelated secret object.
  if(/天氣|顏色|聲音|日期|時間|現實|我(?:的|是)/.test(q))return unknown();
- return reply(['請說清楚'],['再問一次'],['不知']);
+ const fallback:Record<string,string[]>={溫柔型:['不好說','問別的'],憂鬱型:['不想聊','不好說'],暴躁型:['別鬧','勿問'],狡猾型:['你猜','不好說'],怨恨型:['不想回答','勿問'],膽怯型:['不敢說','不知'],傲慢型:['不關我事','不想回答'],童真型:['好有趣','你猜'],理性型:['不知','不好說'],神秘型:['無可奉告','你猜'],冷漠型:['不想聊','不關我事'],混亂型:['記不清','不知']};
+ const options=fallback[p.personality.name]??['不知'];const start=hashText(`${p.name}|${q}|${history.length}`)%options.length;return reply([options[start]],[options[(start+1)%options.length]],['不知']);
 }
