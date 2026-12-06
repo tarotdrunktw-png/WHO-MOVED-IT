@@ -119,3 +119,13 @@ body:has(.ritual-screen){overflow:hidden}#app:has(.ritual-screen){visibility:hid
 .spirit-profile-dialog .spirit-profile-full{margin-top:12px}
 @media(max-width:980px){.ritual-screen .ritual-sidebar{height:auto;grid-template-rows:auto auto}.ritual-screen .qa-panel{min-height:300px}.ritual-screen .qa-log{min-height:150px;max-height:40dvh}.ritual-screen .message-log{min-height:100px;max-height:30dvh}.ritual-waiting .ritual-sidebar{grid-template-rows:auto auto}}
 @media(pointer:coarse){.spirit-profile-open{min-height:44px}}
+
+/* Phase 19: cosmetic only, no overlay over the board or forms. */
+.horror-ambient{flex:none;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;min-height:2rem;padding:.3rem .5rem;border:1px solid #65503b;border-radius:5px;}
+.horror-ambient[hidden]{display:none;}
+.horror-ambient button{font-size:.8rem;padding:.3rem .5rem;}
+.horror-status{margin:0;font-size:.85rem;color:#e3c6a0;overflow-wrap:anywhere;}
+.horror-ambient[data-effect="shadow"],.horror-ambient[data-effect="whisper"]{box-shadow:inset 0 0 14px #513145;background:#251b24;}
+.horror-ambient[data-effect="cold"]{background:#1c2a32;border-color:#718c99;}
+.horror-ambient[data-effect="candle"]{background:#35271b;box-shadow:inset 0 0 16px #8c552b;}
+@media(prefers-reduced-motion:no-preference){.horror-ambient[data-effect="candle"] .horror-status{animation:wmi-ambient-in 1.2s ease-out;}@keyframes wmi-ambient-in{from{opacity:.35}to{opacity:1}}}

@@ -17,46 +17,12 @@ class ElementStub {
  setSelectionRange(start:number,_end:number){this.selectionStart=start;}
  parent:ElementStub|null=null;
  open=false;
-
- append(...children:ElementStub[]){
-  for(const child of children){
-   child.remove();
-   child.parent=this;
-   this.children.push(child);
-  }
- }
-
- before(...children:ElementStub[]){
-  const parent=this.parent;
-  if(!parent)return;
-  for(const child of children){
-   if(child===this)continue;
-   child.remove();
-   const index=parent.children.indexOf(this);
-   child.parent=parent;
-   parent.children.splice(index,0,child);
-  }
- }
-
- replaceChildren(...children:ElementStub[]){
-  for(const child of this.children){
-   child.parent=null;
-  }
-  this.children=[];
-  this.append(...children);
- }
-
+ append(...children:ElementStub[]){for(const child of children){child.remove();child.parent=this;this.children.push(child);}}
+ before(...children:ElementStub[]){const p=this.parent;if(!p)return;for(const child of children){if(child===this)continue;child.remove();child.parent=p;p.children.splice(p.children.indexOf(this),0,child);}}
+ replaceChildren(...children:ElementStub[]){for(const c of this.children)c.parent=null;this.children=[];this.append(...children);}
  showModal(){this.open=true;}
  close(){this.open=false;}
- setAttribute(){}
- remove(){
-  if(this.parent){
-   const index=this.parent.children.indexOf(this);
-   if(index>=0)this.parent.children.splice(index,1);
-   this.parent=null;
-  }
- }
- addEventListener(){}
+ setAttribute(){} remove(){if(this.parent){const i=this.parent.children.indexOf(this);if(i>=0)this.parent.children.splice(i,1);this.parent=null;}} addEventListener(){}
  find(label:string):ElementStub|undefined {if(this.tag==='button'&&this.textContent===label)return this;for(const c of this.children){const match=c.find(label);if(match)return match;}return undefined;}
  text():string{return this.textContent+' '+this.children.map(c=>c.text()).join(' ');}
 }
