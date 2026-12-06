@@ -32,7 +32,7 @@ const surnames=['林','陳','吳','許','張','李','周','王','黃','蔡','鄭
 const femaleNames=['婉兒','若晴','靜宜','素秋','小梅','映雪','玉蘭','雅文','曉雲','清荷','明珠','秋月'] as const;
 const maleNames=['志遠','明德','文清','建安','阿成','子良','永明','景山','承恩','俊文','清河','阿福'] as const;
 export function validProfileSeed(seed:unknown):seed is number {return typeof seed==='number'&&Number.isInteger(seed)&&seed>=0&&seed<=0xffffffff;}
-export const PROFILE_VERSION=2;
+export const PROFILE_VERSION=3;
 // Occupation and home form a coherent pair; the death episode, keepsake,
 // relationships, likes, era and general public clue are independent pools.
 export const DEATH_EVENTS={溺水:['失足','落水'],火災:['失火','被困'],疾病:['患病','病逝'],交通意外:['返鄉','車禍'],工安意外:['工作','受傷'],地震:['地震','倒塌'],海難:['出海','風暴'],墜落意外:['失足','墜落']} as const;
@@ -42,6 +42,10 @@ export const STORY_HINTS=['一件與親人有關的紀念物仍待尋回。','�
 export const STORY_WISHES=SPIRIT_CASES.flatMap(c=>['找回'+c.object,'交還'+c.object]);
 export const FAMILY_POOL=['母親','父親','姊姊','弟弟','妹妹','妻子','丈夫','女兒','兒子'] as const;
 export const COLOR_POOL=['紅色','藍色','白色','綠色','紫色','黃色'] as const;
+// Stable fictional everyday details; separate from the seeded case draws.
+export const FOOD_POOL=['白飯','麵條','水餃','米粉','包子','豆花','粥','地瓜'] as const;
+export const HOBBY_POOL=['散步','閱讀','畫畫','聽音樂','種花','寫字','唱歌','下棋'] as const;
+export const ANIMAL_POOL=['貓','狗','鳥','兔子','蝴蝶','金魚','馬','烏龜'] as const;
 // A public behavioral hint narrows only to a group of three, never a unique persona.
 export const PERSONA_GROUPS=[
  {traits:'較願意交流',voice:'語氣有時親切或直述',members:[0,7,8]},
@@ -64,11 +68,13 @@ export function generateSpiritProfile(seed:number){
  const like=SPIRIT_CASES[next(SPIRIT_CASES.length)].like,year=1950+next(71),color=COLOR_POOL[next(COLOR_POOL.length)];
  const relatives=FAMILY_POOL.filter(x=>age>=25||!['妻子','丈夫','女兒','兒子'].includes(x));
  const family=(FAMILY_POOL as readonly string[]).includes(relation)?relation:relatives[next(relatives.length)];
+ const relationship=['妻子','丈夫'].includes(family)||['妻子','丈夫'].includes(relation)?'已婚' as const:relation==='伴侶'?'有伴侶' as const:((seed>>>9)%3===0?'有伴侶' as const:'單身' as const);
+ const favoriteFood=FOOD_POOL[((seed>>>3)^0x51)%FOOD_POOL.length],pastime=HOBBY_POOL[((seed>>>12)^0x37)%HOBBY_POOL.length],favoriteAnimal=ANIMAL_POOL[((seed>>>21)^0x69)%ANIMAL_POOL.length];
  const object=keepsake.object, wish=(next(2)===0?'找回':'交還')+object;
  const death=episode.death, fear=episode.fear, context=DEATH_CONTEXT[death],deathPlace=context.place;
  const event=`生前在${c.place}附近生活，從事${c.job}。${object}是與${relation}有關的紀念物；${context.story}，離世前仍希望${wish}。${wish.startsWith('找回')?'紀念物已遺失。':'託付之物尚未交還。'}`;
  const {motion,...personality}=persona;
- return {name,gender,age,year,job:c.job,place:c.place,death,deathPlace,object,relation,family,fear,like,color,wish,event,clue:STORY_HINTS[((FAMILY_POOL as readonly string[]).includes(relation)?0:2)+(wish.startsWith('交還')?1:0)],personality,motion};
+ return {name,gender,age,year,job:c.job,place:c.place,death,deathPlace,object,relation,family,relationship,favoriteFood,pastime,favoriteAnimal,fear,like,color,wish,event,clue:STORY_HINTS[((FAMILY_POOL as readonly string[]).includes(relation)?0:2)+(wish.startsWith('交還')?1:0)],personality,motion};
 }
 export type SpiritProfile=ReturnType<typeof generateSpiritProfile>;
 export function publicSpiritProfile(p:SpiritProfile){const g=PERSONA_GROUPS[personaGroup(p.personality.traits)];return {gender:p.gender,ageBand:`${Math.floor(p.age/10)*10}～${Math.floor(p.age/10)*10+9}歲`,era:`${Math.floor(p.year/10)*10}年代`,traits:g.traits,clue:p.clue,voice:g.voice};}

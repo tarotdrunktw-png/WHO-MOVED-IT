@@ -1,11 +1,11 @@
 const assert=require('node:assert/strict'),path=require('node:path');
 if(!process.env.WMI_PHASE18_UI_BUILD)throw Error('Use node scripts/test-phase18-ui.mjs');
 const load=p=>require(path.join(process.env.WMI_PHASE18_UI_BUILD,p));
-let drawn=[];const ctx=new Proxy({}, {get:(o,k)=>k==='measureText'?s=>({width:String(s).length*10}):k==='fillText'?(s)=>drawn.push(String(s)):k==='createRadialGradient'?()=>({addColorStop(){}}):()=>{},set:()=>true});
+let drawn=[],failBlit=false,contextLost=false;const ctx=new Proxy({}, {get:(o,k)=>k==='drawImage'?()=>{if(failBlit)throw Error('simulated bitmap failure');}:k==='isContextLost'?()=>contextLost:k==='measureText'?s=>({width:String(s).length*10}):k==='fillText'?(s)=>drawn.push(String(s)):k==='createRadialGradient'?()=>({addColorStop(){}}):()=>{},set:()=>true});
 class El{
- constructor(tag='div'){this.tag=tag;this.children=[];this.attrs={};this.style={};this.dataset={};this.value='';this.checked=true;this.hidden=false;this.textContent='';this.classList={toggle:()=>false,remove(){}};}
+ constructor(tag='div'){this.tag=tag;this.children=[];this.events=new Map();this.attrs={};this.style={};this.dataset={};this.value='';this.checked=true;this.hidden=false;this.textContent='';this.classList={toggle:()=>false,remove(){}};}
  set innerHTML(s){this.children=[];for(const m of s.matchAll(/<([a-z]+)([^>]*)>/gi)){const [_,tag,attrs]=m;const id=attrs.match(/\bid="([^"]+)"/);if(id||tag==='canvas'){const e=new El(tag);if(id)e.id=id[1];this.children.push(e);}}}
- append(...a){this.children.push(...a);} prepend(...a){this.children.unshift(...a);} replaceChildren(...a){this.children=a;} remove(){} setAttribute(k,v){this.attrs[k]=v;} getContext(){return ctx;} addEventListener(){} removeEventListener(){} getBoundingClientRect(){return {left:0,top:0,width:800,height:760};} scrollBy(){}
+ append(...a){this.children.push(...a);} prepend(...a){this.children.unshift(...a);} replaceChildren(...a){this.children=a;} remove(){} setAttribute(k,v){this.attrs[k]=v;} getContext(){return ctx;} addEventListener(k,fn){this.events.set(k,fn);} removeEventListener(k){this.events.delete(k);} fire(k){this.events.get(k)?.();} getBoundingClientRect(){return {left:0,top:0,width:800,height:760};} scrollBy(){}
  querySelector(s){if(s==='canvas'&&this.tag==='canvas'||s[0]==='#'&&this.id===s.slice(1))return this;for(const c of this.children){const r=c.querySelector?.(s);if(r)return r;}return null;}
  find(fn){if(fn(this))return this;for(const c of this.children){const r=c.find?.(fn);if(r)return r;}}
 }
@@ -19,9 +19,9 @@ const roster=Array.from({length:4},(_,i)=>({id:'p'+i,name:'玩家'+i}));const a=
 // HF04: actual authority views drive the native dialog's local lifecycle.
 // DOM stub intentionally models showModal/close, but does not measure CSS layout.
 El.prototype.showModal=function(){assert(!this.open);this.open=true;this.opens=(this.opens??0)+1;};
-El.prototype.close=function(){this.open=false;this.listeners?.close?.();};
+El.prototype.close=function(){this.open=false;this.fire('close');};
 El.prototype.focus=function(){this.focused=true;};
-El.prototype.addEventListener=function(kind,fn){(this.listeners??={})[kind]=fn;};
+
 const {mountSpiritProfile}=load('apps/web/src/spirit-profile-ui.js');
 const all=roster.map(p=>a.view(p.id));const seeker=all.find(x=>x.privateState.faction==='SEEKER');const manip=all.find(x=>x.privateState.faction==='MANIPULATOR');assert(seeker&&manip);assert(!seeker.spiritBriefing);assert(manip.spiritBriefing);
 const header=new El(),modalHost=new El(),profile=mountSpiritProfile(header,modalHost);const launch=header.find(x=>x.className==='spirit-profile-open'),modal=modalHost.find(x=>x.tag==='dialog'),close=modal.find(x=>x.className==='spirit-profile-close');
@@ -36,3 +36,10 @@ profile.update({...seeker,briefingUntil:0});assert(modal.open);assert.equal(moda
 console.log('PASS HF04 profile dialog: initial open after briefing, close/reopen, live discoveries, private-data filtering, new match and disposal (DOM stub)');
 // HF03 modal yields to the brief speech opportunity; no new popup on return.
 const extraHeader=new El(),extraHost=new El(),extraProfile=mountSpiritProfile(extraHeader,extraHost);const launch2=extraHeader.find(x=>x.className==='spirit-profile-open'),modal2=extraHost.find(x=>x.tag==='dialog');extraProfile.update({...manip,briefingUntil:0});assert(modal2.open);extraProfile.update({...manip,briefingUntil:0,spontaneous:{id:7,until:Date.now()+10000,words:[],stopped:false}});assert(!modal2.open);assert(launch2.disabled);launch2.onclick();assert(!modal2.open);extraProfile.update({...manip,briefingUntil:0});assert(!launch2.disabled);assert(!modal2.open);launch2.onclick();assert(modal2.open);extraProfile.dispose();console.log('PASS HF03 dialog yields during 10-second speech, stays closed and can be reopened after');
+
+// HF05: failure to blit the cached bitmap must not leave an empty board.
+const recoverPanel=new El(),recoverBoard=mountNetworkBoard(recoverPanel,()=> 'room',()=>{});
+failBlit=true;drawn=[];recoverBoard.waiting(roster,4);assert(idleWords.every(w=>drawn.includes(w)));failBlit=false;
+const canvas=recoverPanel.find(x=>x.tag==='canvas');contextLost=true;drawn=[];canvas.fire('contextlost');raf(performance.now()+300);assert.equal(drawn.length,0);contextLost=false;canvas.fire('contextrestored');assert(idleWords.every(w=>drawn.includes(w)));
+for(const phase of ['VOTE','QUESTION','DISCUSSION','QUESTION']){drawn=[];recoverBoard.update({...a.view('p0').publicState,phase},false);assert(idleWords.every(w=>drawn.includes(w)),phase);}
+recoverBoard.dispose();console.log('PASS HF05 bitmap failure, context recovery and phase transitions keep idle vocabulary visible (DOM/canvas stub)');

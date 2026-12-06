@@ -6,7 +6,7 @@ export type DiscoveredClue={key:ClueKey;label:string;value:string};
 // the discovery validator and the AI. Unknown/compound/leading questions
 // may receive dialogue, but must not act as a truth oracle.
 const rules:readonly [ClueKey,RegExp][]=[
- ['name',/^(?:(?:叫|姓)(?:什麼|甚麼)(?:名字)?|(?:的)?(?:真)?(?:姓名|名字|名稱)(?:是)?(?:什麼|甚麼|叫什麼|叫甚麼)|是誰|姓名|名字)$/],
+ ['name',/^(?:(?:叫|姓)(?:什麼|甚麼)(?:名字)?|(?:的)?(?:真)?(?:姓名|名字|名稱)(?:是)?(?:什麼|甚麼|叫什麼|叫甚麼)|(?:怎麼|如何)(?:稱呼|叫你|叫您)|(?:該|要)?(?:怎麼|如何)稱呼(?:你|您)?|是誰|姓名|名字)$/],
  ['age',/^(?:幾歲|多少歲|多大(?:年紀)?|(?:的)?(?:年齡|享年)(?:是)?(?:多少|幾歲)?|(?:死時|去世時|過世時|死亡時)(?:幾歲|多少歲))$/],
  ['year',/^(?:(?:是)?(?:哪|幾|什麼|甚麼)(?:一)?年(?:去世|死亡|死|過世)?(?:的)?|(?:的)?死亡年份(?:是)?(?:哪一年|何年|多少|什麼)?|(?:死|死亡|去世|過世)於(?:何年|哪一年)|何年(?:死亡|去世|過世))$/],
  ['job',/^(?:(?:生前)?(?:的)?(?:職業|工作)(?:是)?(?:什麼|甚麼|哪一種)?|(?:生前)?(?:做|從事)(?:什麼|甚麼)(?:工作|職業)?|生前是(?:做什麼|什麼職業))$/],
@@ -20,13 +20,13 @@ const rules:readonly [ClueKey,RegExp][]=[
  ['personality',/^(?:是(?:什麼|甚麼)(?:樣的)?(?:個性|性格|人格)|(?:的)?(?:個性|性格|人格)(?:是什麼|如何|怎麼樣)|是怎樣的人)$/]
 ];
 const compact=(s:string)=>s.normalize('NFKC').replace(/[\s\p{P}]/gu,'').trim();
-export function normalizeQuestion(question:string):string{return question.normalize('NFKC').replace(/\s/gu,'').replace(/[？?！!。．.]+$/gu,'').replace(/^(?:(?:你好|您好|靈體您好|碟仙您好)[，,、]?|(?:請問|想請問|麻煩你告訴我|請告訴我)[，,：:]?)+/u,'');}
+export function normalizeQuestion(question:string):string{return question.normalize('NFKC').replace(/\s/gu,'').replace(/[？?！!。．.]+$/gu,'').replace(/^(?:(?:你好|您好|靈體您好|碟仙您好)[，,、~～]?|(?:請問|想請問|麻煩你告訴我|請告訴我)[，,：:]?)+/u,'');}
 export function clueIntent(question:string):ClueKey|undefined{
  let q=normalizeQuestion(question);if(!q||/[，,、；;：:？?！!。]/u.test(q)||/是不是|是否|對不對|有沒有|還是|或者|以及|又|和幾|跟幾|而且/.test(q))return;
  // Explicit first/third person is never the spirit; a bare question such
  // as 死因是什麼 is an unambiguous implicit addressee.
  if(/^(?:我|我們|他|她|它|玩家|房主|你們|你我|你的(?:母親|父親|朋友|家人|孩子|妻子|丈夫|兒子|女兒))/.test(q))return;
- q=q.replace(/^(?:靈體|碟仙)(?:你|您)?/,'').replace(/^(?:你|您)/,'');q=q.replace(/(?:呢|呀|啊)$/,'');
+ q=q.replace(/^(?:問你|問您)/,'').replace(/^(?:靈體|碟仙)(?:你|您)?/,'').replace(/^(?:你|您)/,'');q=q.replace(/(?:呢|呀|啊|喔|了|啦)$/,'');
  if(q.endsWith('嗎')){if(!/什麼|甚麼|誰|幾|多少|何處|哪|如何|怎麼|為何|為什麼/.test(q))return;q=q.slice(0,-1);}
  const matches=rules.filter(([,re])=>re.test(q));return matches.length===1?matches[0][0]:undefined;
 }

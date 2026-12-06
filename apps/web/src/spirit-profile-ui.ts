@@ -6,7 +6,7 @@ export function spiritProfileBriefing(v:AuthorityView){
  if(!p||!(v.privateState?.faction==='MANIPULATOR'||v.publicState.phase==='RESULT'))return undefined;
  const section=document.createElement('section');section.className='spirit-profile-full';
  const h=document.createElement('h4');h.textContent=v.publicState.phase==='RESULT'?'本局靈體人物檔案（揭曉）':'秘密扮演資料 · 請勿公開畫面';section.append(h);
- const fields=[['姓名',p.name],['性別、年齡',`${p.gender} · ${p.age} 歲`],['死亡年份',`${p.year} 年`],['職業',p.job],['地點',p.place],['死亡原因',p.death],['死亡地點',p.deathPlace],['重要物品',p.object],['重要人物',p.relation],['已知家人',p.family],['喜好',p.like],['喜愛顏色',p.color],['恐懼',p.fear],['執念',p.wish],['生前事件',p.event],['人格',p.personality?.name],['個性',p.personality?.traits],['說話方式',p.personality?.voice],['偏好用詞',p.personality?.words?.join('、')],['語氣範例',p.personality?.example],['誠實傾向',p.personality?.honesty]];
+ const fields=[['姓名',p.name],['性別、年齡',`${p.gender} · ${p.age} 歲`],['死亡年份',`${p.year} 年`],['職業',p.job],['地點',p.place],['死亡原因',p.death],['死亡地點',p.deathPlace],['重要物品',p.object],['重要人物',p.relation],['已知家人',p.family],['生前感情狀態',p.relationship],['喜歡的食物',p.favoriteFood],['休閒興趣',p.pastime],['喜歡的動物',p.favoriteAnimal],['喜好',p.like],['喜愛顏色',p.color],['恐懼',p.fear],['執念',p.wish],['生前事件',p.event],['人格',p.personality?.name],['個性',p.personality?.traits],['說話方式',p.personality?.voice],['偏好用詞',p.personality?.words?.join('、')],['語氣範例',p.personality?.example],['誠實傾向',p.personality?.honesty]];
  appendFields(section,fields);return section;
 }
 function appendFields(parent:HTMLElement,fields:readonly (readonly [string,unknown] | readonly unknown[])[]){

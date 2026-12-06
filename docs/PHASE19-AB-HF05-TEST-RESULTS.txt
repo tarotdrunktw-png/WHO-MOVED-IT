@@ -1,0 +1,33 @@
+HF05 validation on Linux Node.js 22.16.0
+
+npm run test:recovery
+1..51
+# tests 51
+# pass 51
+# fail 0
+
+npm run test:signaling
+1..24
+# tests 24
+# pass 24
+# fail 0
+
+node --test cloudflare/test.mjs
+1..15
+# tests 15
+# pass 15
+# fail 0
+
+node scripts/test-phase19-ui.mjs
+PASS HF03 actual multiplayer UI mount: private prompt, countdown, question lock and draft retention, early stop, ellipsis history and resume (DOM stub)
+PASS HF05 vote-to-question transition clears vote overlay and updates question controls (DOM stub)
+
+node scripts/test-phase18-ui.mjs
+PASS practice UI mount: physical category navigation only, no external vocabulary preview
+PASS multiplayer UI mount: visible idle words, no external controls, authoritative answer board (DOM/canvas stub)
+PASS HF04 profile dialog: initial open after briefing, close/reopen, live discoveries, private-data filtering, new match and disposal (DOM stub)
+PASS HF03 dialog yields during 10-second speech, stays closed and can be reopened after
+PASS HF05 bitmap failure, context recovery and phase transitions keep idle vocabulary visible (DOM/canvas stub)
+
+Strict TypeScript entry/worker compilation: PASS
+Full Vitest / Vite production build / actual Windows Chrome multiplayer: not run here.

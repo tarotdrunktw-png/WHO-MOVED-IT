@@ -60,7 +60,7 @@ describe('room authority reopen',()=>{
  it('clears a disconnected guest view and accepts a fresh match with revision zero',()=>{
   setup();const root=new ElementStub();const guest=mountAuthority(root as unknown as HTMLElement,'guest',()=> 'room',()=> 'p1',()=>[],()=>[],()=>undefined,4,options);
   const view=(revision:number,phase:string)=>JSON.stringify({kind:'game-view',room:'room',revision,publicState:{phase,round:1,players:[],readyIds:[],history:[],outcome:'ABORTED'},privateState:{id:'p1',faction:'SEEKER',fate:'ACTIVE'}});
-  try{guest.receive('host',view(5,'RESULT'));expect(root.text()).toContain('RESULT');guest.resetGuest();expect(root.text()).not.toContain('RESULT');guest.receive('host',view(0,'QUESTION'));expect(root.text()).toContain('QUESTION');expect(root.text()).toContain('遊戲進行中');}finally{guest.dispose();}
+  try{guest.receive('host',view(5,'RESULT'));expect(root.text()).toContain('RESULT');guest.resetGuest();expect(root.text()).not.toContain('RESULT');guest.receive('host',view(0,'QUESTION'));expect(root.text()).toContain('QUESTION');expect(root.text()).toContain('等待提問');}finally{guest.dispose();}
  });
 });
 

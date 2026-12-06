@@ -157,7 +157,7 @@ test('Phase19 HF02: screenshot social questions, player preferences and fallback
  const p=generateSpiritProfile(1234),q='你是不是不想理會訪客3？',d=makePublicDeck(q,p.personality.traits,'hostile');const h=Array.from({length:3},()=>({playerId:'p2',question:'你這個騙子，閉嘴',answer:['勿問']}));assert.equal(planDialogue(q,p,d,h,'p3',25,roster).map(t=>t.text).join(''),'是');
 });
 test('Phase19 HF02: fictional player preference is physically selected and checkpoint safe',()=>{
- const a=create(),q='你最相信哪位玩家？';action(a,'p0','question',{text:q});a.stepSaucer(0);const cp=a.checkpoint(0,1000);assert.equal(cp.spirit.tokens[0].kind,'player');assert.equal(cp.saucer.deck.version,5);const expected=cp.spirit.tokens[0].text;assert(members.some(m=>m.name===expected));const b=RoomAuthority.restore(cp,100,2000,{room:'new',hostId:'p1'});for(let i=0;i<8000&&b.view('p1').publicState.phase==='ANSWER';i++)b.stepSaucer(100+i*16);assert.equal(b.view('p1').publicState.phase,'QUESTION');assert.equal(b.view('p1').publicState.history[0].answer.join(''),expected);assert.equal(b.view('p1').spiritDiscoveries.length,0);const stale=structuredClone(cp);stale.saucer.deck.version=4;assert.throws(()=>RoomAuthority.restore(stale,100,2000));
+ const a=create(),q='你最相信哪位玩家？';action(a,'p0','question',{text:q});a.stepSaucer(0);const cp=a.checkpoint(0,1000);assert.equal(cp.spirit.tokens[0].kind,'player');assert.equal(cp.saucer.deck.version,6);const expected=cp.spirit.tokens[0].text;assert(members.some(m=>m.name===expected));const b=RoomAuthority.restore(cp,100,2000,{room:'new',hostId:'p1'});for(let i=0;i<8000&&b.view('p1').publicState.phase==='ANSWER';i++)b.stepSaucer(100+i*16);assert.equal(b.view('p1').publicState.phase,'QUESTION');assert.equal(b.view('p1').publicState.history[0].answer.join(''),expected);assert.equal(b.view('p1').spiritDiscoveries.length,0);const stale=structuredClone(cp);stale.saucer.deck.version=4;assert.throws(()=>RoomAuthority.restore(stale,100,2000));
 });
 
 // Phase19 HF03: the scheduler is deterministic in these tests, but production uses secure randomness.
@@ -189,4 +189,47 @@ test('HF03 scheduler suppresses events during briefing, normal answer and skippe
 });
 test('HF03 durable ACK arriving after deadline commits speech closure before exposing any expired opportunity',()=>{
  const a=beginSpeech(create());a.stepSaucer(0);const snapshot={schema:1,authority:a.checkpoint(0,6000),chatRateLimits:[],chatHistory:[]};let wall=7000;const events=[];const runtime=new AuthorityRuntime(e=>events.push(e),{mono:()=>wall-7000,wall:()=>wall,origin:7000});runtime.receive({kind:'restore',snapshot,room:'new',hostId:'p1',durable:true});const first=events.at(-1);assert.equal(first.kind,'commit');assert(first.snapshot.authority.spontaneousState.active);wall=17000;runtime.receive({kind:'commit-ack',serial:first.serial,ok:true});const closed=events.at(-1);assert.equal(closed.kind,'commit');assert(!closed.snapshot.authority.spontaneousState.active);assert.equal(closed.snapshot.authority.spontaneousState.history.length,1);assert(!events.some(e=>e.kind==='views'));runtime.receive({kind:'commit-ack',serial:closed.serial,ok:true});assert.equal(events.at(-1).kind,'views');assert(!events.at(-1).views[0].spontaneous);assert.deepEqual(events.at(-1).views[0].spontaneousHistory[0].answer,['...']);runtime.stop();
+});
+
+test('HF05 colloquial identity, surname and relationship questions across 24 fictional profiles',()=>{
+ for(let i=0;i<24;i++){const p=generateSpiritProfile(Math.imul(i+1,2654435761)>>>0);const d=makePublicDeck('','',`hf05:${i}`);const ask=q=>planDialogue(q,p,d,[],'p0').map(t=>t.text).join('');
+ for(const q of ['你好～怎麼稱呼呀？','問你名字','你叫啥名字？','怎麼稱呼你？','你的名字叫什麼？','名字？','你叫什麼名字？'])assert.equal(ask(q),p.name,q);
+ for(const q of ['你幾歲了？','年紀多大？','你多大了？'])assert.equal(ask(q),String(p.age),q);
+ for(const surname of ['王','林','陳'])assert.equal(ask(`姓${surname}嗎？`),(surname===p.name[0]?'是':'否')+p.name[0]);
+ assert.equal(ask('你有另一半嗎？'),p.relationship==='單身'?'沒有':'有');assert.equal(ask('你結婚了嗎？'),p.relationship==='已婚'?'有':'沒有');
+ assert.equal(ask('你是什麼性別？'),p.gender);assert.equal(ask('今天天氣如何？'),'不知');
+ }
+});
+test('HF05 recent spontaneous speech supports grounded follow-ups and does not unlock guessed facts',()=>{
+ const p=generateSpiritProfile(1234),d=makePublicDeck('','','hf05-speech');const speech=[{after:0,answer:['可能','還沒結束','...']}];const ask=(q,h=[])=>planDialogue(q,p,d,h,'p0',25,[],speech).map(t=>t.text).join('');
+ assert(ask('什麼東西還沒結束').includes(p.wish));assert.equal(ask('跟誰的約定？'),p.relation);assert.equal(ask('你答應她什麼？'),p.wish);assert(!discoverClue(p,'什麼東西還沒結束',[p.wish]));
+ const history=[{playerId:'p0',question:'聊聊天',answer:['不好說']},{playerId:'p1',question:'說點話',answer:['不想聊']}];
+ const response=planDialogue('你一問三不知欸',p,d,history,'p0').map(t=>t.text).join('');assert(response.includes(p.wish));
+ for(const q of ['聊聊吧','想跟你說說話','你可以說點別的嗎','你有什麼想告訴我的','有趣嗎']){const tokens=planDialogue(q,p,d,history,'p0');assert(!['不知','不好說','不想聊','請說清楚'].includes(tokens.map(t=>t.text).join('')),q);for(const t of tokens)assert(buildBoard(boardPlayers,t.bank??categoryBank(0,0),d).some(c=>c.kind===t.kind&&c.text===t.text),t.text);}
+});
+
+test('HF05 24 profiles: polite and abbreviated facts, everyday life, guarded basic facts and selectable tokens',()=>{
+ for(let i=0;i<24;i++){
+  const p=generateSpiritProfile(Math.imul(i+101,2654435761)>>>0);
+  const cases=[['我可以怎麼稱呼你？',p.name],['你好～怎麼稱呼呀？',p.name],['問你名字',p.name],['你死的時候幾歲？',String(p.age)],['你做哪一行？',p.job],['以前是做什麼工作的？',p.job],['你以前住哪？',p.place],['怎麼走的？',p.death],['什麼時候過世的？',String(p.year)],['最重要的東西？',p.object],['你最想見誰？',p.relation],['你為什麼還在這裡？',p.wish],['你喜歡吃什麼？',p.favoriteFood],['你喜歡什麼動物？',p.favoriteAnimal],['你有什麼興趣？',p.pastime],['你生前有什麼嗜好？',p.pastime],['你是什麼星座？','不知'],['我叫什麼名字？','不知'],['你有另一半嗎？',p.relationship==='單身'?'沒有':'有'],['你結婚了嗎？',p.relationship==='已婚'?'有':'沒有'],['你是什麼性別？',p.gender]];
+  for(const [q,expected] of cases){const d=makePublicDeck(q,p.personality.traits,`hf05-casual:${i}:${q}`);const tokens=planDialogue(q,p,d,[],'p0');assert.equal(tokens.map(t=>t.text).join(''),expected,q);for(const t of tokens)assert(buildBoard(boardPlayers,t.bank??categoryBank(0,0),d).some(c=>c.kind===t.kind&&c.text===t.text),`${q}: ${t.text}`);}
+  const hostile=Array.from({length:4},()=>({playerId:'p0',question:'你這個騙子，閉嘴',answer:['勿問']}));
+  for(const [q,value] of [['你叫什麼名字？',p.name],['你幾歲？',String(p.age)],['你哪一年死的？',String(p.year)],['你生前的職業是什麼？',p.job]]){const d=makePublicDeck(q,p.personality.traits,`guarded:${i}`);assert.equal(planDialogue(q,p,d,hostile,'p0',95).map(t=>t.text).join(''),value,q);}
+  assert.equal(discoverClue(p,'你好～怎麼稱呼呀？',[p.name])?.key,'name');assert.equal(discoverClue(p,'問你名字',[p.name])?.key,'name');assert(!discoverClue(p,`姓${p.name[0]}嗎？`,['是',p.name[0]]));
+ }
+});
+test('HF05 actual zero-manipulator round: spoken name unlocks; surname and life answers remain consistent across migration',()=>{
+ let a=create(),p=profileOf(a),mono=0;
+ const answer=(id,q)=>{action(a,id,'question',{text:q});for(let i=0;i<8000&&a.view(id).publicState.phase==='ANSWER';i++){a.stepSaucer(mono);mono+=16;}assert.notEqual(a.view(id).publicState.phase,'ANSWER',q);return a.view(id).publicState.history.at(-1).answer.join('');};
+ assert.equal(answer('p0','你好～怎麼稱呼呀？'),p.name);assert.equal(a.view('p1').spiritDiscoveries.find(c=>c.key==='name')?.value,p.name);
+ assert.equal(answer('p1',`姓${p.name[0]}嗎？`),'是'+p.name[0]);
+ const cp=a.checkpoint(mono,10000);a=RoomAuthority.restore(cp,mono,11000,{room:'new',hostId:'p1'});assert.equal(profileOf(a).favoriteFood,p.favoriteFood);
+ assert.equal(answer('p2','你喜歡吃什麼？'),p.favoriteFood);assert.equal(answer('p3','你有什麼興趣？'),p.pastime);assert.equal(a.view('p1').publicState.phase,'DISCUSSION');
+});
+test('HF05 spontaneous utterance is available to the real answer driver after handoff',()=>{
+ let i=0;const rnd=()=>[0,0,0,.61][i++]??0;const fixed=create().checkpoint(0,1000);let seed=0;while(generateSpiritProfile(seed).motion!=='angry')seed++;fixed.profileSeed=seed;fixed.spiritStyle=generateSpiritProfile(seed).motion;let a=beginSpeech(RoomAuthority.restore(fixed,0,1000,{room:'room',hostId:'p0'}),rnd);for(let t=0;t<10000;t+=16){a.tick(6000+t);a.stepSaucer(t);}a.tick(16000);
+ const spoken=a.view('p0').spontaneousHistory[0].answer.join('');assert(spoken.includes('還沒結束'),spoken);
+ const cp=a.checkpoint(10000,16000),p=generateSpiritProfile(cp.profileSeed);a=RoomAuthority.restore(cp,10000,17000,{room:'new',hostId:'p1'});
+ action(a,'p0','question',{text:'什麼東西還沒結束'});for(let i=0;i<8000&&a.view('p0').publicState.phase==='ANSWER';i++)a.stepSaucer(10000+i*16);
+ const answer=a.view('p0').publicState.history.at(-1).answer.join('');assert(answer.includes(p.wish),answer);assert.equal(a.view('p0').spiritDiscoveries.length,0);
 });
