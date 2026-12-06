@@ -1,3 +1,4 @@
+import {individualScore} from './assessment';
 import {spiritStrategy,validateDecisionTrace,validateVerdictMemory,type DecisionTrace,type DecisionKind,type VerdictMemory} from '../../spirit-ai/src/strategy';
 import {HandTest,HAND_TEST_MS} from './hand-test';
 import {Deduction} from './deduction';
@@ -39,14 +40,14 @@ export class RoomAuthority {
     this.spontaneousUsed=true;this.spontaneousDue=undefined;this.deduction.resetMotion();this.saucer=undefined;this.spirit=undefined;this.spiritSaucer=undefined;
     this.revision++;this.phaseRevision=this.revision;this.spontaneous={id:this.revision,until:now+SPONTANEOUS_MS,words:[],stopped:false};return true;
   }
-  private canMove(id:string){if(this.handTest.active){const p=this.core.privateView(id);return id!==this.handTest.active.target&&p.fate==='ACTIVE'&&p.faction==='MANIPULATOR';}if(!this.spontaneous)return this.core.canManipulate(id);const p=this.core.privateView(id);return !this.spontaneous.stopped&&p.fate==='ACTIVE'&&p.faction==='MANIPULATOR';}
+  private canMove(id:string){if(this.handTest.active){const p=this.core.privateView(id);return id!==this.handTest.active.target&&p.fate==='ACTIVE'&&p.faction==='MANIPULATOR';}if(!this.spontaneous)return !this.deduction.ghostAt(this.core.phase,this.core.completedQuestions)&&this.core.canManipulate(id);const p=this.core.privateView(id);return !this.spontaneous.stopped&&p.fate==='ACTIVE'&&p.faction==='MANIPULATOR';}
 
   private ids: Set<string>;
   revision=0;
   private phaseRevision=0;
   private ballots=new Map<string,string[]>();
   private ritualBallots=new Set<string>();
-  private transition(before:string){if(this.core.publicView().phase!==before){this.phaseRevision=this.revision;this.ballots.clear();this.ritualBallots.clear();}}
+  private transition(before:string){if(this.core.publicView().phase!==before){this.phaseRevision=this.revision;this.deduction.finishMatch(this.core.publicView());this.ballots.clear();this.ritualBallots.clear();}}
   private cast(id:string,choices:unknown,ritual:unknown){
     const s=this.core.publicView(),final=s.phase==='FINAL_JUDGEMENT';
     if((!final&&s.phase!=='VOTE')||this.core.privateView(id).fate!=='ACTIVE'||this.ballots.has(id)||!Array.isArray(choices)||choices.length>(final?maxManipulators(s.players.length):1)||new Set(choices).size!==choices.length||!choices.every(c=>typeof c==='string'&&s.players.some(p=>p.id===c&&p.status==='ACTIVE')))throw Error('Invalid ballot');
@@ -57,11 +58,13 @@ export class RoomAuthority {
   }
   private resolveBallots(){const s=this.core.publicView(),final=s.phase==='FINAL_JUDGEMENT';if(!final&&s.phase!=='VOTE')return;
     const active=s.players.filter(p=>p.status==='ACTIVE');if(!active.every(p=>this.ballots.has(p.id)))return;
-    if(active.length>0&&active.every(p=>this.ritualBallots.has(p.id))){const d=this.decision();this.trace('ritual',`willingness=${d?.departure??50}`);this.core.attemptRitual(d?.departure);this.rememberVerdict({round:s.round,choices:[],ritual:true});this.ballots.clear();this.ritualBallots.clear();this.phaseRevision=this.revision+1;return;}
+    if(active.length>0&&active.every(p=>this.ritualBallots.has(p.id))){const d=this.decision();this.trace('ritual',`willingness=${d?.departure??50}`);this.deduction.clearBallotScores();this.core.attemptRitual(d?.departure);this.rememberVerdict({round:s.round,choices:[],ritual:true});this.ballots.clear();this.ritualBallots.clear();this.phaseRevision=this.revision+1;return;}
     const counts=new Map<string,number>();for(const [id,b] of this.ballots){if(this.ritualBallots.has(id))continue;const k=JSON.stringify(b);counts.set(k,(counts.get(k)??0)+1);}
     const winner=[...counts].find(([,n])=>n>active.length/2);const selected=winner?JSON.parse(winner[0]) as string[]:null;
+    const retry=final&&selected===null&&!this.verdictMemory.some(v=>v.round===s.round&&!v.ritual&&v.choices===null);
     this.rememberVerdict({round:s.round,choices:selected,ritual:false});
-    if(final)this.core.resolveFinal(selected===null?null:{activeManipulatorIds:selected});else this.core.applyVoteDecision(selected?.[0]??null);
+    if(retry){this.ballots.clear();this.ritualBallots.clear();this.deduction.clearBallotScores();this.phaseRevision=this.revision+1;return;}
+    if(final){const actual=active.filter(p=>this.core.privateView(p.id).faction==='MANIPULATOR').map(p=>p.id);for(const [id,choices] of this.ballots)if(active.some(p=>p.id===id)&&!this.ritualBallots.has(id))this.deduction.recordBallot(id,s,choices.length===actual.length&&actual.every(x=>choices.includes(x)));this.core.resolveFinal(selected===null?null:{activeManipulatorIds:selected});}else this.core.applyVoteDecision(selected?.[0]??null);
   }
   private saucer?:NetworkSaucer;
   private spirit?:SpiritDriver;
@@ -72,7 +75,7 @@ export class RoomAuthority {
   private verdictMemory:VerdictMemory[]=[];
   private rememberVerdict(v:VerdictMemory){this.verdictMemory.push(v);this.verdictMemory=this.verdictMemory.slice(-8);}
   private publishedSaucer?:NetworkSaucer;
-  private decision(){const g=this.core.publicView();return this.profile?spiritStrategy(this.profile,g,this.core.spiritRage,{tests:this.handTest.view(this.hostId,g).history,speech:this.spontaneousHistory,verdicts:this.verdictMemory}):undefined;}
+  private decision(){const g=this.core.publicView();return this.profile?spiritStrategy(this.profile,g,this.core.spiritRage,{tests:this.handTest.view(this.hostId,g).history,speech:this.spontaneousHistory,verdicts:this.verdictMemory,shared:this.deduction.sharedEvidence()}):undefined;}
   private trace(kind:DecisionKind,detail:string){const d=this.decision();if(!d)return;const g=this.core.publicView();this.brainTrace.push({kind,round:g.round,turn:g.history.length,strategy:d.strategy,goal:d.goal,detail:detail.slice(0,160)});this.brainTrace=this.brainTrace.slice(-32);}
 
   private discovered=new Set<ClueKey>();
@@ -83,7 +86,7 @@ export class RoomAuthority {
   private departure?:{id:number;until:number;fatal:boolean};
   private briefingUntil:number;
   private intro?:{profile:string[];mission:string[]};
-  enableIntro(){if(this.core.phase!=='QUESTION'||this.core.publicView().history.length)throw Error('Invalid intro');this.intro={profile:[],mission:[]};}
+  enableIntro(){if(this.intro||this.core.phase!=='QUESTION'||this.core.publicView().history.length)throw Error('Invalid intro');this.intro={profile:[],mission:[]};this.deduction.diversify();}
   private introPending(){return !!this.intro&&this.core.phase!=='RESULT'&&[...this.ids].some(id=>!this.departed.has(id)&&!this.intro!.mission.includes(id));}
   private introView(id:string){if(!this.introPending())return undefined;const active=[...this.ids].filter(x=>!this.departed.has(x));return {stage:this.intro!.mission.includes(id)?'waiting' as const:this.intro!.profile.includes(id)?'mission' as const:'profile' as const,confirmed:active.filter(x=>this.intro!.mission.includes(x)).length,total:active.length};}
 
@@ -155,10 +158,10 @@ export class RoomAuthority {
       // Real-time deadline: do not grant extra speaking time after a host handoff.
       if(a.spontaneous&&nowWall>=a.spontaneous.until)a.endSpontaneous();
     }
-    if((s.phase==='ANSWER'||a.spontaneous||a.handTesting)&&c.saucer){const players=s.players.map(p=>({name:p.name,missing:p.status==='MISSING'}));a.saucer=NetworkSaucer.restore(room,a.revision,players,nowMono,c.saucer);a.publishedSaucer=a.saucer;if(c.spirit&&!core.hasActiveManipulator()){a.spirit=SpiritDriver.restore(c.spirit,players,nowMono,Math.random,a.saucer.deck);a.spiritSaucer=a.saucer;}}
+    if((s.phase==='ANSWER'||a.spontaneous||a.handTesting)&&c.saucer){const players=s.players.map(p=>({name:p.name,missing:p.status==='MISSING'}));a.saucer=NetworkSaucer.restore(room,a.revision,players,nowMono,c.saucer);a.publishedSaucer=a.saucer;if(c.spirit&&(!core.hasActiveManipulator()||a.deduction.ghost(s))){a.spirit=SpiritDriver.restore(c.spirit,players,nowMono,Math.random,a.saucer.deck);a.spiritSaucer=a.saucer;}}
     return a;
   }
-  view(id:string){const peer=viewForAuthenticatedPeer(this.core,id);const profile=this.profile;const disclose=peer.publicState.phase==='RESULT'||peer.privateState?.faction==='MANIPULATOR';return {kind:'game-view' as const,room:this.room,revision:this.revision,...peer,deduction:this.deduction.view(id,peer.publicState),handTest:this.handTest.view(id,peer.publicState),...(this.spontaneousEnabled?{spontaneous:this.spontaneous?structuredClone(this.spontaneous):undefined,spontaneousHistory:structuredClone(this.spontaneousHistory)}:{}),spiritClues:profile?publicSpiritProfile(profile):undefined,spiritDiscoveries:profile?discoveredView(profile,this.discovered):undefined,spiritBriefing:profile&&disclose?structuredClone(profile):undefined,phaseRevision:this.phaseRevision,hostTime:Date.now(),departure:this.departure,reconnect:this.reconnect?{...this.reconnect,ids:[...this.reconnect.ids]}:undefined,briefingUntil:this.briefingUntil,intro:this.introView(id),vote:{submitted:this.ballots.has(id),count:this.ballots.size}};}
+  view(id:string){const peer=viewForAuthenticatedPeer(this.core,id);const profile=this.profile;const d=this.deduction.view(id,peer.publicState);const score=peer.privateState?individualScore(peer.publicState,peer.privateState,{valid:d.clues.filter(r=>r.candidates.length===2).length,shared:d.shared.filter(r=>r.by===id).length,mission:d.mission?.done,ballot:d.ballotCorrect,contributed:(d.audit??[]).filter(r=>r.human.includes(id)).length}):undefined;const disclose=peer.publicState.phase==='RESULT'||peer.privateState?.faction==='MANIPULATOR';return {kind:'game-view' as const,room:this.room,revision:this.revision,...peer,deduction:d,score,handTest:this.handTest.view(id,peer.publicState),...(this.spontaneousEnabled?{spontaneous:this.spontaneous?structuredClone(this.spontaneous):undefined,spontaneousHistory:structuredClone(this.spontaneousHistory)}:{}),spiritClues:profile?publicSpiritProfile(profile):undefined,spiritDiscoveries:profile?discoveredView(profile,this.discovered):undefined,spiritBriefing:profile&&disclose?structuredClone(profile):undefined,phaseRevision:this.phaseRevision,hostTime:Date.now(),departure:this.departure,reconnect:this.reconnect?{...this.reconnect,ids:[...this.reconnect.ids]}:undefined,briefingUntil:this.briefingUntil,intro:this.introView(id),vote:{submitted:this.ballots.has(id),count:this.ballots.size,...(peer.publicState.phase==='FINAL_JUDGEMENT'&&this.verdictMemory.some(v=>v.round===peer.publicState.round&&!v.ritual&&v.choices===null)?{runoff:true}:{})}};}
   receive(id:string,raw:unknown,wall=Date.now()){
     if(this.spontaneous||this.handTesting||this.departed.has(id)||!this.ids.has(id)||typeof raw!=='string'||raw.length>2048)throw Error('Invalid command');
     const p=JSON.parse(raw);const before=this.core.publicView().phase;
@@ -173,7 +176,7 @@ export class RoomAuthority {
     const scoped=(p.action==='ready'||p.action==='vote'||p.action==='focus'||p.action==='hand-test'||p.action==='skill'||p.action==='share-sense')&&p.phaseRevision===this.phaseRevision&&p.phase===before&&p.revision>=this.phaseRevision&&p.revision<=this.revision;
     if(p.revision!==this.revision&&!scoped||p.phaseRevision!==undefined&&(p.action==='ready'||p.action==='vote'||p.action==='focus'||p.action==='hand-test'||p.action==='skill'||p.action==='share-sense')&&!scoped||p.action==='vote'&&!scoped)throw Error('Invalid or stale command');
     if(p.action==='question'&&typeof p.text==='string'&&p.text.length<=300)this.core.submitQuestion(id,p.text);
-    else if(p.action==='skill'&&this.core.privateView(id).fate==='ACTIVE')this.deduction.useSkill(id,p.skill,this.core.publicView());
+    else if(p.action==='skill'&&this.core.privateView(id).fate==='ACTIVE'){this.deduction.useSkill(id,p.skill,this.core.publicView());if(p.skill==='ghost'){this.saucer=undefined;this.spirit=undefined;this.spiritSaucer=undefined;}}
     else if(p.action==='share-sense'&&Number.isSafeInteger(p.serial)&&this.core.privateView(id).fate==='ACTIVE')this.deduction.share(id,p.serial,this.core.publicView());
     else if(p.action==='focus'&&this.core.privateView(id).fate==='ACTIVE')this.deduction.start(id,this.core.publicView(),wall);
     else if(p.action==='hand-test'&&typeof p.target==='string'&&this.core.privateView(id).fate==='ACTIVE'){if(this.handTest.vote(id,p.target,this.core.publicView(),wall,secureRandom,this.decision()?.handMove)){this.trace('hand-test',`moveProbability=${this.decision()?.handMove??.7}`);this.core.delayDiscussion(HAND_TEST_MS);this.saucer=undefined;this.spirit=undefined;this.spiritSaucer=undefined;this.phaseRevision=this.revision+1;}}
@@ -189,7 +192,7 @@ export class RoomAuthority {
   stepSaucer(now:number){
     if(this.paused||this.spontaneous?.stopped)return;const saucer=this.ensureSaucer(now);if(!saucer)return;
     const initial=this.publishedSaucer!==saucer;this.publishedSaucer=saucer;
-    const autonomous=!this.core.hasActiveManipulator(),beforeLayout=saucer.layoutRevision,previous={...saucer.position};
+    const autonomous=!this.core.hasActiveManipulator()||this.deduction.ghostAt(this.core.phase,this.core.completedQuestions),beforeLayout=saucer.layoutRevision,previous={...saucer.position};
     if(this.handTest.active){const dt=Math.max(0,Math.min(50,now-saucer.lastStepTime));if(autonomous)saucer.position=this.handTest.moveAuto(saucer.position,dt);const {frame,contributors}=saucer.step(now,id=>this.canMove(id));if(dt>0&&(autonomous||contributors.length))this.handTest.observe(Math.hypot(frame.position.x-previous.x,frame.position.y-previous.y),contributors,autonomous);return {frame:{...frame,target:null,elapsed:0,locked:false},changed:false};}
 
     if(autonomous){if(this.spiritSaucer!==saucer){const state=this.core.publicView(),relationship=spiritRelationship(state.history,state.questionerId,state.currentQuestion??''),decision=this.decision();this.spiritSaucer=saucer;this.trace(this.spontaneous?'speech':'answer',`temper=${decision?.temper??1}; willingness=${decision?.departure??50}`);this.spirit=new SpiritDriver(state.currentQuestion??'',state.players.map(p=>({name:p.name,missing:p.status==='MISSING'})),this.spiritStyle,now,Math.random,state.answer.length>0,this.spontaneous&&saucer.deck?planSpontaneous(saucer.deck,this.spontaneousRandom,decision?.strategy,this.profile):this.profile&&saucer.deck?planDialogue(state.currentQuestion??'',this.profile,saucer.deck,state.history,state.questionerId,this.core.spiritRage,state.players,this.spontaneousHistory,decision?.strategy,decision?.departure,this.deduction.autonomousAnswerTurns()):undefined,decision?.temper??spiritTemper(relationship.trust,relationship.hostility,this.core.spiritRage));}if(now>=this.pageHoldUntil)this.spirit!.drive(saucer,now);}else{this.spirit=undefined;this.spiritSaucer=undefined;}

@@ -118,6 +118,7 @@ export class GameCore {
   /** Authority-only; never include in peer views. */
   get spiritRage(){return this.#rage;}
   get phase(){return this.#phase;}
+  get completedQuestions(){return this.#history.length;}
   hasActiveManipulator(){return this.#players.some(p=>p.fate==='ACTIVE'&&p.faction==='MANIPULATOR');}
   publicView():PublicGame{return {phase:this.#phase,round:this.#round,players:this.#players.map(p=>({id:p.id,name:p.name,status:p.fate==='ACTIVE'?'ACTIVE':'MISSING'})),questionerId:this.#phase==='QUESTION'||this.#phase==='ANSWER'?this.#queue[0]??null:null,history:this.#history.map(q=>({...q,answer:[...q.answer]})),currentQuestion:this.#question,answer:[...this.#answer],readyIds:[...this.#ready],discussionDeadline:this.#deadline,outcome:this.#outcome,ritual:{attempted:this.#ritualAttempted,failed:this.#ritualFailed,atmosphere:this.#rage>=70?'ominous':this.#rage>=40?'uneasy':'quiet'}};}
   privateView(id:string):PrivatePlayer{requireThat(this.#phase!=='LOBBY','Not started');const p=this.#player(id);return {id:p.id,faction:p.faction,fate:p.fate};}
