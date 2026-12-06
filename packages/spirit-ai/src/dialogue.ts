@@ -61,7 +61,9 @@ export function planDialogue(question:string,p:SpiritProfile,deck:PublicDeck,his
  const parts=raw.split(/(?:以及|還有|和(?=幾歲|年齡|死因|職業|叫什麼|姓名|你|哪一年)|又(?=幾歲|叫什麼|你|是誰)|[；;，,、]|[？?])/u).filter(Boolean);
  if(parts.length>=2&&parts.length<=3){const keys=parts.map(clueIntent);if(keys.every((k):k is ClueKey=>!!k)&&new Set(keys).size===keys.length){const labels:Partial<Record<ClueKey,string>>={name:'姓名',age:'年齡',year:'死亡年份',job:'職業',death:'死因'};return reply(keys.flatMap(k=>labels[k]?[labels[k]!,fact(k)]:[fact(k)]),keys.map(fact));}}
  // Questions about other modeled facts. Color is distinct from a general hobby.
- if(/^(?:你|您|靈體|碟仙)?(?:是)?(?:什麼性別|性別(?:是什麼)?|男生還是女生|男的還是女的|男性還是女性|男還是女)$/.test(q))return reply([p.gender]);
+ const genderQuestion=q.replace(/^(?:碟仙|靈體|亡靈|鬼魂)(?:大人)?(?:你|您)?/,'').replace(/^(?:你|您)(?:的)?/,'').replace(/^(?:生前|以前|活著時)/,'').replace(/(?:嗎|呢|呀|啊|吧)$/,'');
+ if(/^(?:是|屬於|為)?(?:什麼性別|甚麼性別|哪種性別|哪個性別|性別(?:是|為)?(?:什麼|甚麼|哪種|哪個|為何|如何)?|男(?:性|生|人|的)?(?:還是|或是|是)女(?:性|生|人|的)?|女(?:性|生|人|的)?(?:還是|或是|是)男(?:性|生|人|的)?|男女|男女性別)$/.test(genderQuestion))return reply([p.gender]);
+ const genderClaim=genderQuestion.match(/^(?:是|是不是|是否是|是否為|為|屬於|是個)(男|女)(?:性|生|人|的)?$/);if(genderClaim)return reply([genderClaim[1]===p.gender?'是':'否']);
  if(/^(?:你|您|靈體)?(?:有(?:家人|親人|親戚)嗎|是否有(?:家人|親人)|有沒有(?:家人|親人))$/.test(q))return reply(['有',p.family],['有']);
  if(/^(?:你|您|靈體)?(?:家人(?:是誰|有誰)|(?:還有|有)哪些家人|(?:你的)?親人是誰)$/.test(q))return reply([p.family]);
  if(/^(?:你|您|靈體)?(?:最)?喜歡(?:什麼|哪種|哪個)顏色$/.test(q))return reply([p.color]);

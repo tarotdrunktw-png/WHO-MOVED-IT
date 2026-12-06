@@ -10,7 +10,6 @@ export class TrainingSession {
  question(text:string){if(this.view.publicState.questionerId!=='student')throw Error('還未輪到你');this.send('student','question',{text});}
  botQuestion(){const s=this.view.publicState;if(s.phase!=='QUESTION'||!s.questionerId||s.questionerId==='student')throw Error('目前不是練習玩家的回合');const questions=['你生前的職業是什麼？','你最重要的物品是什麼？','你怎麼死的？','你最害怕什麼？','你幾歲？','你叫什麼名字？','你有家人嗎？','我們可以怎麼幫你？'];this.send(s.questionerId,'question',{text:questions[s.history.length%questions.length]});}
  step(ticks=4){let result:ReturnType<RoomAuthority['stepSaucer']>;for(let i=0;i<Math.max(1,Math.min(12,Math.floor(ticks)));i++){if(this.view.publicState.phase!=='ANSWER')break;result=this.a.stepSaucer(this.mono+=16);}return result;}
- page(bank:number){this.send('student','board-page',{bank});}
  ready(){const s=this.view.publicState;if(s.phase!=='DISCUSSION')throw Error('不在討論階段');for(const p of s.players.filter(p=>p.status==='ACTIVE'))this.send(p.id,'ready',{ready:true});}
  vote(choices:string[],ritual=false){const s=this.view.publicState;if(s.phase!=='VOTE'&&s.phase!=='FINAL_JUDGEMENT')throw Error('不在公審階段');if(choices.includes('student'))throw Error('練習不放逐自己');for(const p of s.players.filter(p=>p.status==='ACTIVE'))this.send(p.id,'vote',{choices,ritual});}
 }

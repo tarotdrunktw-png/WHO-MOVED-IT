@@ -1,3 +1,4 @@
+import {navigationBank} from '../../physics/src/board';
 import {discoverClue,discoveredView,CLUE_FIELDS,type ClueKey} from '../../spirit-ai/src/discovery';
 import {planDialogue} from '../../spirit-ai/src/dialogue';
 import {makePublicDeck,decodeCategoryBank} from '../../semantic-engine/src/categories';
@@ -109,7 +110,7 @@ export class RoomAuthority {
     const scoped=(p.action==='ready'||p.action==='vote')&&p.phaseRevision===this.phaseRevision&&p.phase===before&&p.revision>=this.phaseRevision&&p.revision<=this.revision;
     if(p.revision!==this.revision&&!scoped||p.phaseRevision!==undefined&&(p.action==='ready'||p.action==='vote')&&!scoped||p.action==='vote'&&!scoped)throw Error('Invalid or stale command');
     if(p.action==='question'&&typeof p.text==='string'&&p.text.length<=300)this.core.submitQuestion(id,p.text);
-    else if(p.action==='board-page'&&before==='ANSWER'&&this.core.privateView(id).fate==='ACTIVE'&&Number.isInteger(p.bank)&&decodeCategoryBank(p.bank)){const saucer=this.saucer;if(!saucer?.deck)throw Error('No category board');const now=Date.now();if(now-this.lastPageChange<800||!saucer.switchBank(p.bank))return;this.lastPageChange=now;this.pageHoldUntil=saucer.lastStepTime+500;this.spirit?.resetTarget();}
+    else if(p.action==='board-page')throw Error('Select category or page with the saucer');
     else if(p.action==='ready'&&typeof p.ready==='boolean')this.core.setReady(id,p.ready);
     else if(p.action==='vote')this.cast(id,p.choices,p.ritual);
     else throw Error('Unsupported command');
@@ -123,8 +124,8 @@ export class RoomAuthority {
     const autonomous=!this.core.hasActiveManipulator(),beforeLayout=saucer.layoutRevision;
     if(autonomous){if(this.spiritSaucer!==saucer){const state=this.core.publicView(),relationship=spiritRelationship(state.history,state.questionerId,state.currentQuestion??'');this.spiritSaucer=saucer;this.spirit=new SpiritDriver(state.currentQuestion??'',state.players.map(p=>({name:p.name,missing:p.status==='MISSING'})),this.spiritStyle,now,Math.random,state.answer.length>0,this.profile&&saucer.deck?planDialogue(state.currentQuestion??'',this.profile,saucer.deck,state.history,state.questionerId,this.core.spiritRage):undefined,spiritTemper(relationship.trust,relationship.hostility,this.core.spiritRage));}if(now>=this.pageHoldUntil)this.spirit!.drive(saucer,now);}else{this.spirit=undefined;this.spiritSaucer=undefined;}
     const {frame,confirmed}=saucer.step(now,id=>this.core.canManipulate(id));let changed=saucer.layoutRevision!==beforeLayout,finished=false;
-    if(confirmed&&(!autonomous||this.spirit!.confirm(confirmed))){const word=confirmed.text;if(confirmed.id.startsWith('control-')){if(word==='續言')saucer.nextBank();else if(word==='重述'){this.core.undoWord();changed=true;}else if(word==='止語'){this.finishTestAnswer();changed=true;finished=true;}}else{this.core.appendConfirmedWord(word,confirmed.id.startsWith('player-'));changed=true;}}
-    if(changed&&!finished)this.revision++;return {frame:{...frame,bank:saucer.bank},changed};
+    if(confirmed&&(!autonomous||this.spirit!.confirm(confirmed))){const word=confirmed.text;if(confirmed.id.startsWith('control-')){const bank=navigationBank(saucer.bank,confirmed);if(bank!==undefined){if(saucer.switchBank(bank)){changed=true;this.spirit?.resetTarget();}}else if(word==='續言')saucer.nextBank();else if(word==='重述'){this.core.undoWord();changed=true;}else if(word==='止語'){this.finishTestAnswer();changed=true;finished=true;}}else{this.core.appendConfirmedWord(word,confirmed.id.startsWith('player-'));changed=true;}}
+    if(changed&&!finished)this.revision++;return {frame:saucer.layoutRevision!==beforeLayout?{...frame,bank:saucer.bank,layoutRevision:saucer.layoutRevision,position:{...saucer.position},target:null,elapsed:0,locked:false}:{...frame,bank:saucer.bank},changed};
   }
   finishTestAnswer(){if(this.paused)throw Error('Ritual paused');const before=this.core.publicView().phase;this.core.finishAnswer(Date.now());const record=this.core.publicView().history.at(-1);if(this.profile&&record){const found=discoverClue(this.profile,record.question,record.answer);if(found)this.discovered.add(found.key);}this.saucer=undefined;this.revision++;this.transition(before);}
   tick(now:number){if(this.reconnect)return false;if(this.departure)return this.finishDeparture(now);if(this.briefingUntil){if(now<this.briefingUntil)return false;this.briefingUntil=0;this.revision++;this.phaseRevision=this.revision;return true;}const before=this.core.publicView().phase;this.core.tick(now);if(before!==this.core.publicView().phase){this.revision++;this.transition(before);return true;}return false;}

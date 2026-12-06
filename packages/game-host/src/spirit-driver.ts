@@ -1,5 +1,5 @@
-import {buildBoard,type BoardPlayer,type BoardCell} from '../../physics/src/board';
-import {bankForWord,type PublicDeck} from '../../semantic-engine/src/categories';
+import {buildBoard,navigationBank,type BoardPlayer,type BoardCell} from '../../physics/src/board';
+import {bankForWord,decodeCategoryBank,categoryBank,type PublicDeck} from '../../semantic-engine/src/categories';
 import {TABLE,arrowTip,clampPosition,type Point} from '../../physics/src/saucer';
 import {planSpiritReply,locateToken,type SpiritToken} from '../../semantic-engine/src/index';
 import type {NetworkSaucer} from '../../physics/src/network-saucer';
@@ -26,7 +26,7 @@ export class SpiritDriver {
   // Recompute destinations from the board instead of trusting coordinates from a stored target.
   if(c.previousId!==undefined&&typeof c.previousId==='string')d.previousId=c.previousId;return d;
  }
- private destination(s:NetworkSaucer){const t=this.tokens[0];if(s.deck){if(t?.kind==='dynamic'){const bank=bankForWord(s.deck,t.text);if(bank===undefined)throw Error('Missing category token');if(!s.boardCells().some(c=>c.kind==='dynamic'&&c.text===t.text))s.switchBank(bank);}return s.boardCells().find(c=>!t?c.kind==='control'&&c.text==='止語':c.kind===t.kind&&c.text===t.text)!;}const cells=buildBoard(this.players,s.bank);return cells.find(c=>!t?c.kind==='control'&&c.text==='止語':t.bank!==null&&t.bank!==s.bank?c.kind==='control'&&c.text==='續言':c.kind===t.kind&&c.text===t.text)!;}
+ private destination(s:NetworkSaucer){const t=this.tokens[0];if(s.deck){if(t?.kind==='dynamic'){const bank=bankForWord(s.deck,t.text);if(bank===undefined)throw Error('Missing category token');if(!s.boardCells().some(c=>c.kind==='dynamic'&&c.text===t.text)){const current=decodeCategoryBank(s.bank)!,desired=decodeCategoryBank(bank)!;const next=s.boardCells().find(c=>navigationBank(s.bank,c)===(current.cat!==desired.cat?categoryBank(desired.cat,0):bank)&&c.id.startsWith(current.cat!==desired.cat?'control-cat-':'control-'));if(!next)throw Error('Missing navigation cell');return next;}}return s.boardCells().find(c=>!t?c.kind==='control'&&c.text==='止語':c.kind===t.kind&&c.text===t.text)!;}const cells=buildBoard(this.players,s.bank);return cells.find(c=>!t?c.kind==='control'&&c.text==='止語':t.bank!==null&&t.bank!==s.bank?c.kind==='control'&&c.text==='續言':c.kind===t.kind&&c.text===t.text)!;}
  private layoutRevision=-1;
  resetTarget(){this.target=undefined;this.escape=undefined;this.previousId=undefined;}
  drive(s:NetworkSaucer,now:number){

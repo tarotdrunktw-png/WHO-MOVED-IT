@@ -5,7 +5,7 @@ export function mountSpiritTraining(root:HTMLElement){
  const session=new TrainingSession();let raf=0,revision=-1,disposed=false;
  const intro=document.createElement('p');intro.textContent='引導式單人對局：已知沒有真人操盤者。三名練習玩家依序提問、跟隨你的公審選擇。碟子以加速的虛擬時鐘操作，正式遊戲仍須停留 1.5 秒。';
  const status=document.createElement('p'),controls=document.createElement('div'),error=document.createElement('p'),panel=document.createElement('div'),history=document.createElement('div');status.setAttribute('role','status');root.append(intro,status,controls,error,history,panel);
- const profile=mountSpiritProfile(panel);const board=mountNetworkBoard(panel,()=> 'offline-training',()=>{},false,()=>[],bank=>act(()=>session.page(bank)));
+ const profile=mountSpiritProfile(panel);const board=mountNetworkBoard(panel,()=> 'offline-training',()=>{},false,()=>[]);
  function act(fn:()=>void){try{fn();error.textContent='';render();}catch(e){error.textContent=String(e);}}
  function button(label:string,fn:()=>void){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>act(fn);controls.append(b);return b;}
  function render(){const v=session.view,s=v.publicState;if(v.revision===revision)return;revision=v.revision;profile.update(v);board?.update(s,s.phase==='ANSWER');status.textContent=`第 ${s.round} 輪 · ${({'QUESTION':'提問','ANSWER':'回答','DISCUSSION':'討論','VOTE':'公審','FINAL_JUDGEMENT':'最終公審','RESULT':'結算'} as Record<string,string>)[s.phase]??s.phase}`;controls.replaceChildren();history.replaceChildren();for(const h of s.history){const p=document.createElement('p');p.textContent=`${s.players.find(x=>x.id===h.playerId)?.name??'玩家'}：${h.question} → ${h.answer.join('、')||'無回答'}`;history.append(p);}
