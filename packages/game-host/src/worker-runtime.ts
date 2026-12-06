@@ -6,7 +6,7 @@ import type {SaucerFrame} from '../../physics/src/network-saucer';
 
 export type AuthorityView=ReturnType<RoomAuthority['view']>;
 export type AuthorityRequest=
- | {kind:'start';room:string;hostId:string;members:Member[];rules:MatchRules;revision:number;briefingMs:number;testControls?:boolean;durable?:boolean;chatHistory?:{name:string;text:string}[]}
+ | {kind:'start';room:string;hostId:string;members:Member[];rules:MatchRules;revision:number;briefingMs:number;introGate?:boolean;testControls?:boolean;durable?:boolean;chatHistory?:{name:string;text:string}[]}
  | {kind:'restore';snapshot:unknown;room:string;hostId:string;durable?:boolean;reconnectIds?:string[];reconnectUntil?:number}
  | {kind:'commit-ack';serial:number;ok:boolean}
  | {kind:'checkpoint';request:number}
@@ -60,7 +60,7 @@ export class AuthorityRuntime {
     if(this.authority)throw Error('Worker already started');
     this.testControls=p.testControls===true;this.hostId=p.hostId;this.ids=p.members.map(m=>m.id);this.durable=p.durable===true;this.history=Array.isArray(p.chatHistory)?structuredClone(p.chatHistory.slice(-100)):[];
     this.authority=new RoomAuthority(p.room,p.hostId,p.members,p.rules,undefined,p.briefingMs);
-    this.authority.revision=p.revision;if(!this.testControls)this.authority.enableSpontaneous();
+    this.authority.revision=p.revision;if(p.introGate)this.authority.enableIntro();if(!this.testControls)this.authority.enableSpontaneous();
     const now=this.clock.mono();this.nextTick=now;this.nextHeartbeat=now+1000;
     this.report(true);
    }catch(e){this.fatal(e);}return;

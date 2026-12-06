@@ -272,3 +272,27 @@ test('Phase19 X: late durable acknowledgement cannot publish an expired hand tri
  for(const p of members){send(p.id,'question',{text:'Q'});ack();runtime.receive({kind:'finish'});ack();}
  for(const p of members.slice(0,2)){send(p.id,'hand-test',{target:'p2'});ack();}send('p2','hand-test',{target:'p2'});const c=events.at(-1);assert.equal(c.kind,'commit');assert(c.snapshot.authority.handTestState.active);mono=11000;runtime.receive({kind:'commit-ack',serial:c.serial,ok:true});assert.equal(events.at(-1).kind,'commit');assert.equal(events.at(-1).snapshot.authority.handTestState.history[0].cancelled,true);ack();const v=events.at(-1).views[0];assert(!v.handTest.active);assert(v.handTest.history[0].cancelled);assert.equal(v.handTest.truth,undefined);
 });
+
+test('Phase19 X HF01: all 4–6 seats confirm profile and mission before any normal gameplay; identical gate schema in all modes',()=>{
+ for(const n of [4,5,6])for(const count of [0,1,...(n===6?[2]:[])]){
+  const ms=Array.from({length:n},(_,i)=>({id:'p'+i,name:'玩家'+i}));const a=new RoomAuthority('room','p0',ms,{...rules,mode:count?'CLASSIC':'UNKNOWN',manipulatorWeights:Array.from({length:n===6?3:2},(_,i)=>Number(i===count))},()=>.1);a.enableIntro();a.enableSpontaneous(()=>0);
+  assert(a.paused);for(const p of ms){const v=a.view(p.id);assert.deepEqual(v.intro,{stage:'profile',confirmed:0,total:n});assert.equal(!!v.deduction.mission,v.privateState.faction==='MANIPULATOR');assert.throws(()=>action(a,p.id,'intro-mission'));assert.throws(()=>action(a,p.id,'question',{text:'姓名'}));assert.throws(()=>action(a,p.id,'focus'));}
+  a.tick(1000);a.tick(100000);assert(!a.view('p0').spontaneous);assert.equal(a.stepSaucer(1000),undefined);
+  const v=a.view('p0');for(const p of ms)a.receive(p.id,JSON.stringify({kind:'game-command',room:a.room,revision:v.revision,phaseRevision:v.phaseRevision,phase:'QUESTION',action:'intro-profile'}));
+  for(const p of ms)assert.equal(a.view(p.id).intro.stage,'mission');for(const p of ms.slice(0,-1))action(a,p.id,'intro-mission');assert.equal(a.view('p0').intro.confirmed,n-1);assert.equal(a.view('p0').intro.stage,'waiting');assert(a.paused);assert.throws(()=>action(a,'p0','question',{text:'姓名'}));action(a,ms.at(-1).id,'intro-mission');assert(!a.paused);assert(!a.view('p0').intro);action(a,'p0','question',{text:'姓名'});assert.equal(a.view('p0').publicState.phase,'ANSWER');
+ }
+});
+test('Phase19 X HF01: pending intro confirmation survives checkpoint and rejects old phase, reconnect and malformed data',()=>{
+ const a=create();a.enableIntro();action(a,'p0','intro-profile');action(a,'p0','intro-mission');action(a,'p1','intro-profile');const cp=a.checkpoint(100,1000);const b=RoomAuthority.restore(cp,500,2000,{room:'new',hostId:'p1'});assert.equal(b.view('p0').intro.stage,'waiting');assert.equal(b.view('p1').intro.stage,'mission');assert.equal(b.view('p2').intro.stage,'profile');assert.throws(()=>b.receive('p1',JSON.stringify({kind:'game-command',room:'new',revision:cp.revision,phaseRevision:cp.phaseRevision,phase:'QUESTION',action:'intro-mission'})));b.setReconnect(['p2'],10000,2000);assert.throws(()=>action(b,'p1','intro-mission'));b.setReconnect([],0,3000);action(b,'p1','intro-mission');assert.equal(b.view('p0').intro.confirmed,2);const bad=structuredClone(cp);bad.intro.mission.push('p3');assert.throws(()=>RoomAuthority.restore(bad,500,2000));for(const id of ['p2','p3']){action(b,id,'intro-profile');action(b,id,'intro-mission');}assert(!b.paused);assert(!b.view('p0').intro);
+});
+
+test('Phase19 X HF01: durable runtime publishes completed intro only after final acknowledgement is persisted',()=>{
+ const events=[];let mono=0;const runtime=new AuthorityRuntime(e=>events.push(e),{mono:()=>mono,wall:()=>1000+mono,origin:1000});
+ runtime.receive({kind:'start',room:'room',hostId:'p0',members,rules,revision:0,briefingMs:0,introGate:true,durable:true});
+ const ack=()=>{const commit=events.at(-1);assert.equal(commit.kind,'commit');runtime.receive({kind:'commit-ack',serial:commit.serial,ok:true});return events.at(-1);};
+ let view=ack();assert(view.paused);assert(view.views.every(v=>v.intro.stage==='profile'));
+ const command=(id,action)=>{const v=view.views.find(v=>v.privateState.id===id);runtime.receive({kind:'command',id,raw:JSON.stringify({kind:'game-command',room:'room',revision:v.revision,phaseRevision:v.phaseRevision,phase:v.publicState.phase,action})});};
+ for(const p of members){command(p.id,'intro-profile');view=ack();assert(view.paused);}
+ for(const p of members.slice(0,-1)){command(p.id,'intro-mission');view=ack();assert(view.paused);}
+ command(members.at(-1).id,'intro-mission');const pending=events.at(-1);assert.equal(pending.kind,'commit');assert.equal(pending.snapshot.authority.intro.mission.length,4);const count=events.length;mono+=20000;runtime.step();assert.equal(events.length,count);view=ack();assert(!view.paused);assert(view.views.every(v=>!v.intro));runtime.stop();
+});

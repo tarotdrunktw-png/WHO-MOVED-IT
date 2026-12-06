@@ -11,3 +11,5 @@
 | data, assets, models | Reserved | Content |
 | tests/unit | Scaffold | Confirmed constants tests |
 | root config | Scaffold | Vite, TypeScript, Vitest |
+
+Phase 19-X HF01: `packages/game-host/src/authority.ts` and `worker-runtime.ts` own the opening confirmation gate; `apps/web/src/spirit-profile-ui.ts`, `deduction-ui.ts`, `authority-ui.ts` and `style.css` own the private modal flow, review and timed notification. Regression cases are in `tests/unit/checkpoint-recovery.node.cjs` and `phase19-ui.node.mjs`.
