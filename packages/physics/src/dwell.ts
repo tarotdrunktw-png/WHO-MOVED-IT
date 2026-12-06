@@ -9,6 +9,9 @@ export class DwellSelection {
  private since = 0;
  private locked = false;
  private last = -Infinity;
+ checkpoint(now:number){return {target:this.target,elapsed:this.target===null?0:Math.max(0,Math.min(GAME.dwellMs,now-this.since)),locked:this.locked};}
+ /** Retain an already-confirmed cell, but restart unfinished dwell after a handoff. */
+ restoreConfirmed(target:string|null,now:number){this.reset();if(target!==null){this.target=target;this.since=now-GAME.dwellMs;this.locked=true;this.last=now;}}
  reset(): void { this.target=null; this.since=0; this.locked=false; this.last=-Infinity; }
  update(cell: AnswerCell | undefined, now: number) {
   if (!Number.isFinite(now) || now < this.last) throw new RangeError('Invalid monotonic clock');

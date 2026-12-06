@@ -16,7 +16,26 @@ describe('network saucer',()=>{
  it('preserves stationary dwell during short background throttling',()=>{const s=new NetworkSaucer('room',1,players,0);s.position={x:150,y:145};s.step(0,()=>true);expect(s.step(1000,()=>true).frame.elapsed).toBe(1000);expect(s.step(1499,()=>true).confirmed).toBeUndefined();expect(s.step(1500,()=>true).confirmed).toBeDefined();expect(s.step(2500,()=>true).confirmed).toBeUndefined();});
  it('resets unfinished dwell after a long gap',()=>{const s=new NetworkSaucer('room',1,players,0);s.position={x:150,y:145};s.step(0,()=>true);s.step(500,()=>true);expect(s.step(1751,()=>true).frame.elapsed).toBe(0);expect(s.step(2751,()=>true).confirmed).toBeUndefined();expect(s.step(3251,()=>true).confirmed).toBeDefined();});
  it('does not count time while host is suspended',()=>{const s=new NetworkSaucer('room',1,players,0);s.position={x:150,y:145};s.step(0,()=>true);expect(s.step(2000,()=>true).confirmed).toBeUndefined();});
- it('room authority accepts only active manipulator movement and rejects stale epoch',()=>{const members=players.map((p,i)=>({id:'p'+i,name:p.name}));const a=new RoomAuthority('room','p0',members,{mode:'UNKNOWN',manipulatorWeights:[0,1],maxRounds:2,sacrificeProbability:.5},()=>.1);a.receive('p0',JSON.stringify({kind:'game-command',room:'room',revision:0,action:'question',text:'Q'}));const initial=a.stepSaucer(0)!.frame;const seeker=members.find(m=>a.view(m.id).privateState!.faction==='SEEKER')!;const manip=members.find(m=>a.view(m.id).privateState!.faction==='MANIPULATOR')!;a.saucerInput(seeker.id,input(1,600,500,true,initial.epoch),0);expect(a.stepSaucer(50)!.frame.position).toEqual(HOME);a.saucerInput(manip.id,input(1,600,500,true,initial.epoch),50);expect(a.stepSaucer(100)!.frame.position.x).toBeGreaterThan(HOME.x);});
+ it('room authority accepts only active manipulator movement and rejects stale epoch',()=>{
+  const members=players.map((p,i)=>({id:'p'+i,name:p.name}));
+  const a=new RoomAuthority('room','p0',members,{mode:'UNKNOWN',manipulatorWeights:[0,1],maxRounds:2,sacrificeProbability:.5},()=>.1);
+  a.receive('p0',JSON.stringify({kind:'game-command',room:'room',revision:0,action:'question',text:'Q'}));
+  const initial=a.stepSaucer(0)!.frame;
+  expect(initial.deck).toBeDefined();expect(initial.layoutRevision).toBe(0);
+  const seeker=members.find(m=>a.view(m.id).privateState!.faction==='SEEKER')!;
+  const manip=members.find(m=>a.view(m.id).privateState!.faction==='MANIPULATOR')!;
+  const packet=(seq:number,epoch=initial.epoch,layoutRevision=initial.layoutRevision)=>({...input(seq,600,500,true,epoch),layoutRevision});
+  a.saucerInput(seeker.id,packet(1),0);
+  expect(a.stepSaucer(50)!.frame.position).toEqual(HOME);
+  a.saucerInput(manip.id,input(1,600,500,true,initial.epoch),50);
+  expect(a.stepSaucer(100)!.frame.position).toEqual(HOME);
+  a.saucerInput(manip.id,packet(2,initial.epoch-1),100);
+  expect(a.stepSaucer(150)!.frame.position).toEqual(HOME);
+  a.saucerInput(manip.id,packet(3,initial.epoch,initial.layoutRevision!+1),150);
+  expect(a.stepSaucer(200)!.frame.position).toEqual(HOME);
+  a.saucerInput(manip.id,packet(4),200);
+  expect(a.stepSaucer(250)!.frame.position).toEqual({x:600,y:500});
+ });
 });
 
 describe('phase13 hotfix01 exact selection and release',()=>{

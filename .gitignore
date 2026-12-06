@@ -1,0 +1,17 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+models/**/*.onnx
+models/**/*.gguf
+.DS_Store
+Thumbs.db
+
+# Local patch backups and diagnostic exports
+backup*/
+.wmi-backup*/
+WMI-*-diagnostics.json
+*.bak

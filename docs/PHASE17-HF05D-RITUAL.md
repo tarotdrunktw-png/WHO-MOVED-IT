@@ -1,0 +1,11 @@
+# Phase 17 HF05-D Ritual extension
+Requires HF05-D (Dedicated Authority Worker). Apply on top of that patch; no Cloudflare deployment or API changes.
+
+- All three lobby modes share the same public vote UI and ritual ballot. SPIRIT uses UNKNOWN with zero manipulator weight.
+- Each active player must secretly choose the ritual option unanimously. A mixed ballot is rejected. Non-unanimous ritual ballots do not count toward an ordinary verdict; existing strict majority/tie rules remain. Missing/departed players cannot vote.
+- One attempted ritual per round, including final judgement. Nonterminal failure resets the ballot and revision so players can vote normally again. The option stays visible but disabled for that round.
+- Starting rage is privately randomized 15–35. Provocative question +10, calming question -10, any elimination +15, failed ritual +15; bounds 0–100. No fate or faction-dependent public ambience. Public view contains only a three-level atmosphere and public ritual attempt/failure flags. No numeric rage, random roll, private vote choices or active-manipulator count are sent to guests.
+- At rage >=70, extinction probability = min(0.45,(rage-60)/100). Otherwise 0. If not extinct and no active manipulator, conditional success probability = clamp(1-rage/100,0.05,0.95). Otherwise the ritual fails. Success immediately ends with SEEKERS_WIN; extinction ends with SPIRIT_WIN, all active players marked SACRIFICED. Nonterminal failure uses identical public text and retry rules regardless of cause. Failure is not proof of a manipulator, though players can statistically update beliefs. All clients must refresh before joining a new room.
+- Existing ordinary verdicts and classic early victory are preserved (including correct zero-manipulator final verdict); ritual is an additional early victory path, not a mandatory gate. Classic can succeed via ritual if no active manipulator remains without triggering ordinary vote victory (e.g. nonfatal departure).
+- Public hints and subtle CSS border glow are implemented; dedicated audio and full ritual animation are not included.
+- Tests: six ritual cases, six existing core cases run using Node assertions via a temporary Vitest-compatible shim; 24 signaling tests; strict entry/worker TypeScript check. Full Vitest, Vite and real browser deployment not run in this environment.

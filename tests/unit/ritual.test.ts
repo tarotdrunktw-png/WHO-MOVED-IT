@@ -1,0 +1,17 @@
+import {describe,it,expect} from 'vitest';
+import {RoomAuthority} from '../../packages/game-host/src/authority';
+const members=(n:number)=>Array.from({length:n},(_,i)=>({id:'p'+i,name:'Player'+i}));
+function make(n=4,count=0,rounds=2,mode:'UNKNOWN'|'CLASSIC'='UNKNOWN'){
+ let roll=.5;const a=new RoomAuthority('r','p0',members(n),{mode,maxRounds:rounds,sacrificeProbability:0,manipulatorWeights:Array.from({length:n===6?3:2},(_,i)=>i===count?1:0)},()=>roll);return {a,roll:(v:number)=>{roll=v;}};
+}
+function send(a:RoomAuthority,id:string,action:string,extra:object,v=a.view(id)){a.receive(id,JSON.stringify({kind:'game-command',room:'r',revision:v.revision,phaseRevision:v.phaseRevision,phase:v.publicState.phase,action,...extra}));}
+function open(a:RoomAuthority,q='你是誰'){while(a.view('p0').publicState.phase==='QUESTION'){send(a,a.view('p0').publicState.questionerId!,'question',{text:q});a.finishTestAnswer();}const v=a.view('p0');for(const p of v.publicState.players.filter(p=>p.status==='ACTIVE'))send(a,p.id,'ready',{ready:true},v);return a.view('p0');}
+function all(a:RoomAuthority,ritual=true){const v=a.view('p0');for(const p of v.publicState.players.filter(p=>p.status==='ACTIVE'))send(a,p.id,'vote',{choices:[],ritual},v);return a.view('p0');}
+describe('uniform secret ritual',()=>{
+ it('offers identical ritual state in all modes and counts',()=>{for(const n of [4,5,6])for(const count of [0,1,...(n===6?[2]:[])])for(const mode of (count?['UNKNOWN','CLASSIC']:['UNKNOWN']) as ('UNKNOWN'|'CLASSIC')[]){const {a}=make(n,count,2,mode);const v=open(a);expect(v.publicState.ritual).toEqual({attempted:false,failed:false,atmosphere:'quiet'});expect(JSON.stringify(v.publicState)).not.toMatch(/rage|MANIPULATOR|faction/);}});
+ it('wins with unanimous ritual and zero active manipulators',()=>{const {a}=make();open(a);expect(all(a).publicState.outcome).toBe('SEEKERS_WIN');});
+ it('failed ritual looks identical with or without manipulators and invalidates old votes',()=>{for(const count of [0,1]){const {a,roll}=make(4,count,1);roll(.99);const old=open(a);const v=all(a);expect(v.publicState.phase).toBe('FINAL_JUDGEMENT');expect(v.publicState.ritual).toEqual({attempted:true,failed:true,atmosphere:'uneasy'});expect(v.vote.count).toBe(0);expect(()=>send(a,'p0','vote',{choices:[]},old)).toThrow();expect(()=>send(a,'p0','vote',{choices:[],ritual:true})).toThrow();expect(all(a,false).publicState.phase).toBe('RESULT');}});
+ it('rejects mixed ballot and requires unanimity',()=>{const {a}=make();const v=open(a);expect(()=>send(a,'p0','vote',{choices:['p1'],ritual:true})).toThrow();for(let i=0;i<4;i++)send(a,'p'+i,'vote',{choices:[],ritual:i!==3},v);expect(a.view('p0').publicState.round).toBe(2);expect(a.view('p0').publicState.ritual?.attempted).toBe(false);});
+ it('high rage can cause extinction in every mode',()=>{for(const count of [0,1]){const {a,roll}=make(6,count,2,count?'CLASSIC':'UNKNOWN');open(a,'滾開');roll(0);const v=all(a);expect(v.publicState.outcome).toBe('SPIRIT_WIN');expect(v.publicState.players.every(p=>p.status==='MISSING')).toBe(true);}});
+ it('removes departed votes, keeps ritual private, resets for next round',()=>{const {a,roll}=make(5,0);const v=open(a);send(a,'p4','vote',{choices:[],ritual:true},v);expect(a.view('p0').vote).toEqual({submitted:false,count:1});const now=Date.now();a.depart(['p4'],now);a.tick(now+5000);expect(a.view('p0').vote.count).toBe(0);roll(.99);expect(all(a).publicState.ritual?.failed).toBe(true);expect(all(a,false).publicState.ritual?.attempted).toBe(false);});
+});

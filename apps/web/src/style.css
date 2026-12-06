@@ -50,3 +50,46 @@ body:has(.ritual-screen){overflow:hidden}#app:has(.ritual-screen){visibility:hid
 .ritual-role-overlay{position:absolute;inset:0;z-index:25;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:#160f0efa;color:#e6cdb0;border:1px solid #806345;animation:ritual-role-reveal 5s linear both}.ritual-role-overlay[hidden]{display:none!important}.ritual-role-overlay h2{font-size:clamp(32px,5vw,64px);letter-spacing:.22em;color:#d4ab87;margin:0}.ritual-role-overlay p{margin:0}.ritual-role-results{border:1px solid #806345;border-radius:6px;padding:8px}.ritual-role-results p{margin:4px 0}@keyframes ritual-role-reveal{0%{opacity:0}8%,90%{opacity:1}100%{opacity:0}}
 
 .reconnect-overlay{z-index:40;pointer-events:auto;white-space:normal;text-align:center;color:#d6a193;font-size:clamp(18px,2.5vw,32px);background:rgba(20,8,8,.82);}
+
+/* Identical ritual ambience across all room modes. No role-dependent styling. */
+.ritual-vote-card[data-ritual-atmosphere="uneasy"] .ritual-atmosphere{color:#d6b38b}
+.ritual-vote-card[data-ritual-atmosphere="ominous"] .ritual-atmosphere{color:#e6ad9d}
+.ritual-vote-card[data-ritual-atmosphere="ominous"]{border-color:#bd7666;animation:ritual-glow 3s ease-in-out infinite}
+@keyframes ritual-glow{0%,100%{box-shadow:0 8px 30px #0009}50%{box-shadow:0 8px 30px #0009,0 0 14px #a3453440}}
+@media(prefers-reduced-motion:reduce){.ritual-vote-card[data-ritual-atmosphere="ominous"]{animation:none}}
+
+/* HF05-G/H: responsive portrait/landscape, safe area, accessible touch targets. */
+.turn-settings{margin-top:18px;border:1px solid #71563e;padding:12px;border-radius:6px}.turn-settings summary{cursor:pointer}.turn-settings form{display:grid;gap:10px}.turn-settings input{max-width:100%;min-width:0}
+@media(max-width:980px){.ritual-screen{padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));}.ritual-screen .ritual-shell{grid-template-columns:minmax(0,1fr);gap:10px}.ritual-screen .ritual-main,.ritual-screen .ritual-sidebar{min-width:0}.ritual-screen .ritual-board-wrap{width:min(100%,760px)}.ritual-screen .ritual-board-wrap .drag-board{width:100%;max-width:100%;height:auto}.ritual-screen .ritual-vote-card{min-width:0;width:100%;max-height:100%}.ritual-screen input,.ritual-screen select,.subpage input,.subpage select{font-size:16px;min-width:0;max-width:100%}.ritual-screen .chat-panel form{grid-template-columns:minmax(0,1fr) auto}.ritual-screen .ritual-summary{overflow-wrap:anywhere}.ritual-screen .qa-log,.ritual-screen .message-log{max-height:40dvh}.ritual-screen .ritual-role-overlay{padding:12px;gap:8px}.ritual-screen .ritual-role-overlay h2{font-size:clamp(24px,7vw,48px)}}
+@media(pointer:coarse){button,.ritual-screen .ritual-exit,.vote-options button{min-height:44px}.ritual-screen .ritual-vote-overlay{padding:6px;align-items:start}.ritual-screen .ritual-vote-card{gap:6px}.ritual-screen .drag-board{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}.ritual-screen .ritual-board-wrap{overscroll-behavior:contain}.ritual-screen .qa-panel,.ritual-screen .chat-panel{overflow-wrap:anywhere}.ritual-screen .ritual-vote-card h2{font-size:18px}}
+@media(max-height:520px) and (orientation:landscape) and (max-width:980px){.ritual-screen .ritual-shell{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}.ritual-screen .ritual-board-wrap .drag-board{max-height:72dvh;width:auto;max-width:100%}.ritual-screen .ritual-sidebar{height:auto}.ritual-screen .qa-log,.ritual-screen .message-log{min-height:80px;max-height:28dvh}}
+/* In-game guide: native modal, independent of room mount and timers. */
+.player-guide{box-sizing:border-box;width:min(94vw,780px);max-height:88dvh;overflow:auto;color:#e8d1ac;background:#211916;border:1px solid #8e6a49;border-radius:12px;padding:clamp(12px,3vw,26px);box-shadow:0 14px 70px #000b;overscroll-behavior:contain;z-index:9999}
+.player-guide::backdrop{background:#080604c9}.player-guide h2{font-size:clamp(20px,4vw,28px);margin:0 0 12px}.player-guide .guide-nav{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0}.player-guide .guide-nav button{width:auto;min-height:44px;padding:6px 12px;font-size:14px}.player-guide .guide-nav [aria-current=step]{border-color:#e4bc80;background:#68432c;color:#fff3d8}.player-guide .guide-body{border-block:1px solid #624a35;padding:14px 0;line-height:1.65}.player-guide .guide-controls{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px}.player-guide .guide-controls button{width:auto;min-height:44px}.player-guide .drag-board{width:100%;height:auto;touch-action:none}.player-guide button:focus-visible{outline:2px solid #e4bc80;outline-offset:3px}#open-guide{min-height:44px;white-space:normal}@media(max-width:600px){.player-guide{width:96vw;max-height:86dvh;padding:12px}.player-guide .guide-nav button{flex:1 0 28%}header{flex-wrap:wrap}}
+
+/* Phase 18: compact, accessible case file; private fields are not rendered for seekers. */
+.spirit-profile,.spirit-profile-full{border:1px solid #806345;border-radius:6px;padding:8px 10px;background:#211916;color:#dec7a5;min-width:0;overflow-wrap:anywhere}.spirit-profile summary,.ritual-role-results summary{cursor:pointer;color:#e6c89d;font-weight:600;padding:5px 0}.spirit-profile-body{max-height:32vh;overflow:auto;overscroll-behavior:contain}.spirit-profile p{font-size:12px;color:#bba78d;margin:6px 0}.spirit-profile dl,.spirit-profile-full dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 10px;font-size:13px;margin:6px 0;line-height:1.5}.spirit-profile dt,.spirit-profile-full dt{color:#cda874}.spirit-profile dd,.spirit-profile-full dd{margin:0;min-width:0;overflow-wrap:anywhere}.spirit-profile-full h4{font-size:13px;margin:0 0 8px}.spirit-profile details{margin-top:8px;border-top:1px solid #6a543e}.ritual-role-results .spirit-profile-full{max-height:45vh;overflow:auto}.spirit-profile[hidden]{display:none!important}
+@media(max-width:680px){.spirit-profile-body{max-height:38vh}.spirit-profile summary,.ritual-role-results summary{min-height:44px;display:flex;align-items:center}}
+/* Phase 18 D-F: the shared word page is visible to all; finder/zoom stay local. */
+.category-board-nav {display:grid;gap:.45rem;margin:.45rem 0;min-width:0;}
+.category-board-nav[hidden],.category-board-pages button[hidden]{display:none!important;}
+.category-board-tabs {display:flex;gap:.3rem;flex-wrap:wrap;align-items:center;}
+.category-board-tabs button,.category-board-pages button,.category-board-page-line>button,.category-board-results button {font-size:.82rem;min-height:34px;padding:.3rem .55rem;border:1px solid #826349;background:#30241c;color:#e8d2b4;border-radius:4px;}
+.category-board-tabs button[aria-pressed="true"],.category-board-pages button[aria-pressed="true"] {background:#785536;border-color:#d9b77f;color:#fff1d7;}
+.category-board-page-line {display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;}
+.category-board-pages {display:flex;gap:.3rem;}
+.category-board-title {color:#d9b88a;font-weight:600;}
+.category-board-find {color:#d3b998;font-size:.85rem;}
+.category-board-find input {width:100%;box-sizing:border-box;margin:.35rem 0;}
+.category-board-results {display:flex;flex-wrap:wrap;gap:.3rem;}
+.category-board-zoom {overflow:auto!important;max-width:100%;overscroll-behavior:contain;}
+.category-board-zoom canvas.drag-board {width:800px!important;min-width:800px!important;max-width:none!important;height:760px!important;}
+.spirit-discoveries {margin-top:.65rem;padding-top:.5rem;border-top:1px solid #6e5339;}
+.spirit-discoveries h4 {margin:.35rem 0;color:#e5c38e;}
+.spirit-discoveries progress {width:100%;accent-color:#c8a26a;}
+.spirit-discoveries p {font-size:.8rem;line-height:1.5;}
+@media(max-width:760px){.category-board-tabs {flex-wrap:nowrap;overflow-x:auto;padding-bottom:.25rem;scrollbar-width:thin;}.category-board-tabs button{flex:0 0 auto;min-height:44px;}.category-board-pages button,.category-board-page-line>button,.category-board-results button{min-height:44px;}.category-board-find input{font-size:16px;}}
+
+.category-board-nav {width:100%;}
+.category-board-pan {display:flex;gap:.25rem;} .category-board-pan[hidden]{display:none!important;} .category-board-pan button{min-width:40px;min-height:40px;padding:4px 9px;}
+.category-board-zoom {width:100%!important;max-height:80dvh;}

@@ -1,0 +1,8 @@
+# Phase 18 G-I — Chinese dialogue, context and autonomous replies
+Base: Phase18 D-F + HF01. Overlay only these four files. No Cloudflare deploy required.
+
+- `dialogue.ts` uses the same authority-only SpiritProfile as factual replies, recognizes direct questions, selected binary questions, story, follow-ups, help, ritual, emotion and remembrance. Existing confirmed public history provides context; an earlier human answer is not treated as a fact. Personality-specific mood wording and recent question history influence responses. All words are mapped to actual current public deck cells; physical dwell/stop rules are unchanged.
+- Direct fact answers retain the existing clue discovery behavior. Follow-up-only questions do not unlock new fields automatically. No new public protocol or deck layout algorithm. Saved in-flight token plans and history continue to use existing checkpoints.
+- This is a deterministic rule-based dialogue engine, not an LLM. Complex negation, sarcasm, multi-intent questions, unrestricted natural language and elaborate deception are not fully supported. Fallbacks depend on available words. Persistent individual trust, intentional lie planning and richer dialogue balancing remain J/K. Existing host trust limitation remains.
+
+Validation in build environment: strict TypeScript compilation of authority/runtime dependency graph, 28 recovery tests (including 3 new dialogue tests), signal and cloud tests (see deployment response). No full npm dependencies or live browser verification. Run npm.cmd run typecheck, npm.cmd run test:recovery, npm.cmd test, npm.cmd run build locally before committing.

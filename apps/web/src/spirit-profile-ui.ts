@@ -1,0 +1,26 @@
+import {CLUE_FIELDS} from '../../../packages/spirit-ai/src/discovery';
+import type {AuthorityView} from '../../../packages/game-host/src/worker-runtime';
+/** Render text only; a remote room must never inject HTML. */
+export function spiritProfileBriefing(v:AuthorityView){
+ const p=v.spiritBriefing;
+ if(!p||!(v.privateState?.faction==='MANIPULATOR'||v.publicState.phase==='RESULT'))return undefined;
+ const section=document.createElement('section');section.className='spirit-profile-full';
+ const h=document.createElement('h4');h.textContent=v.publicState.phase==='RESULT'?'本局靈體人物檔案（揭曉）':'秘密扮演資料 · 請勿公開畫面';section.append(h);
+ const fields=[['姓名',p.name],['性別、年齡',`${p.gender} · ${p.age} 歲`],['死亡年份',`${p.year} 年`],['職業',p.job],['地點',p.place],['死亡原因',p.death],['死亡地點',p.deathPlace],['重要物品',p.object],['重要人物',p.relation],['已知家人',p.family],['喜好',p.like],['喜愛顏色',p.color],['恐懼',p.fear],['執念',p.wish],['生前事件',p.event],['人格',p.personality?.name],['個性',p.personality?.traits],['說話方式',p.personality?.voice],['偏好用詞',p.personality?.words?.join('、')],['語氣範例',p.personality?.example],['誠實傾向',p.personality?.honesty]];
+ appendFields(section,fields);return section;
+}
+function appendFields(parent:HTMLElement,fields:readonly (readonly [string,unknown] | readonly unknown[])[]){
+ const dl=document.createElement('dl');for(const [label,value] of fields){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=String(label);dd.textContent=typeof value==='string'?value:'—';dl.append(dt,dd);}parent.append(dl);
+}
+export function mountSpiritProfile(parent:HTMLElement){
+ const root=document.createElement('details');root.className='spirit-profile';root.hidden=true;
+ const summary=document.createElement('summary');summary.textContent='靈體調查檔案';root.append(summary);
+ const body=document.createElement('div');body.className='spirit-profile-body';root.append(body);parent.append(root);
+ let signature='';
+ return {update(v?:AuthorityView){const c=v?.spiritClues;const full=v?.spiritBriefing;root.hidden=!c||!v||v.publicState.phase==='RESULT';if(root.hidden){signature='';body.replaceChildren();root.open=false;return;}
+ const discoveries=v?.spiritDiscoveries??[];summary.textContent=`靈體調查檔案 · ${discoveries.length}/${CLUE_FIELDS.length}`;const key=JSON.stringify([c,full,v?.privateState?.faction,discoveries]);if(signature===key)return;const first=!signature;signature=key;body.replaceChildren();if(first)root.open=true;
+ const intro=document.createElement('p');intro.textContent='公開線索 · 所有人相同。可依線索提問，注意回答是否符合人物設定。';body.append(intro);appendFields(body,[['推定性別',c!.gender],['推定年齡',c!.ageBand],['年代',c!.era],['性格線索',c!.traits],['語氣',c!.voice],['生前線索',c!.clue]]);
+ const progress=document.createElement('section');progress.className='spirit-discoveries';const title=document.createElement('h4');title.textContent=`已解鎖線索 ${discoveries.length}/${CLUE_FIELDS.length}`;const bar=document.createElement('progress');bar.max=CLUE_FIELDS.length;bar.value=discoveries.length;bar.setAttribute('aria-label','靈體線索解鎖進度');const help=document.createElement('p');help.textContent='提出明確的開放問題，碟仙正式回答且符合人物資料後，線索會公開解鎖。猜測式是非題、矛盾答案或未完成回答不算。';progress.append(title,bar,help);const known=new Map(discoveries.map(d=>[d.key,d.value]));appendFields(progress,CLUE_FIELDS.map(([key,label])=>[label,known.get(key)??'尚未解鎖']));body.append(progress);
+ const privateInfo=spiritProfileBriefing(v!);if(privateInfo){const d=document.createElement('details');const s=document.createElement('summary');s.textContent='我的秘密扮演資料';d.append(s,privateInfo);body.append(d);}
+ }};
+}

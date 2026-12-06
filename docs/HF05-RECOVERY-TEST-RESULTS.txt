@@ -1,0 +1,326 @@
+TAP version 13
+# (node:6830) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 4 players, persistent handshake and resume
+ok 1 - 4 players, persistent handshake and resume
+  ---
+  duration_ms: 45.132896
+  type: 'test'
+  ...
+# Subtest: 5 players, persistent handshake and resume
+ok 2 - 5 players, persistent handshake and resume
+  ---
+  duration_ms: 11.401616
+  type: 'test'
+  ...
+# Subtest: 6 players, persistent handshake and resume
+ok 3 - 6 players, persistent handshake and resume
+  ---
+  duration_ms: 14.866486
+  type: 'test'
+  ...
+# Subtest: public directory, locks, expiration, rotation
+ok 4 - public directory, locks, expiration, rotation
+  ---
+  duration_ms: 5.047447
+  type: 'test'
+  ...
+# Subtest: CORS, JSON validation and forbidden origin
+ok 5 - CORS, JSON validation and forbidden origin
+  ---
+  duration_ms: 4.863603
+  type: 'test'
+  ...
+# Subtest: migration disabled by default; owner-only opt-in; joined guest only
+ok 6 - migration disabled by default; owner-only opt-in; joined guest only
+  ---
+  duration_ms: 3.743755
+  type: 'test'
+  ...
+# Subtest: persistent election, single winner, old owner fenced, remaining guest can resume
+ok 7 - persistent election, single winner, old owner fenced, remaining guest can resume
+  ---
+  duration_ms: 9.599083
+  type: 'test'
+  ...
+# Subtest: active game blocks election and accept; recovered host cancels offer
+ok 8 - active game blocks election and accept; recovered host cancels offer
+  ---
+  duration_ms: 7.039481
+  type: 'test'
+  ...
+# Subtest: v2 cloud lobby opts in atomically, rejects old clients, preserves mode and privacy across election
+ok 9 - v2 cloud lobby opts in atomically, rejects old clients, preserves mode and privacy across election
+  ---
+  duration_ms: 10.459179
+  type: 'test'
+  ...
+# Subtest: v2 pre-start cloud lock cancels pending election and fences stale host starts
+ok 10 - v2 pre-start cloud lock cancels pending election and fences stale host starts
+  ---
+  duration_ms: 12.4394
+  type: 'test'
+  ...
+# Subtest: lease fence exposes authenticated host age and epoch; stale owner cannot renew after election
+ok 11 - lease fence exposes authenticated host age and epoch; stale owner cannot renew after election
+  ---
+  duration_ms: 19.584429
+  type: 'test'
+  ...
+# Subtest: owner-only bounded checkpoint, persistence, epoch/sequence fencing, unlock cleanup
+ok 12 - owner-only bounded checkpoint, persistence, epoch/sequence fencing, unlock cleanup
+  ---
+  duration_ms: 9.261197
+  type: 'test'
+  ...
+# Subtest: TURN access requires current room credential; persistent per-member issue limit
+ok 13 - TURN access requires current room credential; persistent per-member issue limit
+  ---
+  duration_ms: 3.650194
+  type: 'test'
+  ...
+# Subtest: TURN provider response validation and secret isolation
+ok 14 - TURN provider response validation and secret isolation
+  ---
+  duration_ms: 1.441208
+  type: 'test'
+  ...
+# Subtest: protocol 3: lock requires checkpoint, then transfer only to elected guest; old host becomes recovery seat
+ok 15 - protocol 3: lock requires checkpoint, then transfer only to elected guest; old host becomes recovery seat
+  ---
+  duration_ms: 11.134152
+  type: 'test'
+  ...
+# Subtest: 4 players share one code
+ok 16 - 4 players share one code
+  ---
+  duration_ms: 2.723548
+  type: 'test'
+  ...
+# Subtest: 5 players share one code
+ok 17 - 5 players share one code
+  ---
+  duration_ms: 0.531013
+  type: 'test'
+  ...
+# Subtest: 6 players share one code
+ok 18 - 6 players share one code
+  ---
+  duration_ms: 0.40664
+  type: 'test'
+  ...
+# Subtest: parallel reservations and independent credentials
+ok 19 - parallel reservations and independent credentials
+  ---
+  duration_ms: 0.562762
+  type: 'test'
+  ...
+# Subtest: handshake timeout releases slot, heartbeat maintains room beyond 10 minutes
+ok 20 - handshake timeout releases slot, heartbeat maintains room beyond 10 minutes
+  ---
+  duration_ms: 0.327265
+  type: 'test'
+  ...
+# Subtest: lock, rotate, close
+ok 21 - lock, rotate, close
+  ---
+  duration_ms: 0.464042
+  type: 'test'
+  ...
+# Subtest: HTTP integrated route supports 5 independent joins
+ok 22 - HTTP integrated route supports 5 independent joins
+  ---
+  duration_ms: 137.365433
+  type: 'test'
+  ...
+# Subtest: public directory excludes private, locked, full and expired rooms
+ok 23 - public directory excludes private, locked, full and expired rooms
+  ---
+  duration_ms: 0.723435
+  type: 'test'
+  ...
+# Subtest: public directory HTTP list and join
+ok 24 - public directory HTTP list and join
+  ---
+  duration_ms: 9.276384
+  type: 'test'
+  ...
+# Subtest: authenticated resume preserves seat in locked room and rejects other tokens
+ok 25 - authenticated resume preserves seat in locked room and rejects other tokens
+  ---
+  duration_ms: 0.735566
+  type: 'test'
+  ...
+# Subtest: resume expiry is not extended by repeated requests
+ok 26 - resume expiry is not extended by repeated requests
+  ---
+  duration_ms: 0.177597
+  type: 'test'
+  ...
+# Subtest: HTTP resume route authenticates existing seat
+ok 27 - HTTP resume route authenticates existing seat
+  ---
+  duration_ms: 11.630953
+  type: 'test'
+  ...
+# Subtest: all codes have 8 characters and all 3 categories
+ok 28 - all codes have 8 characters and all 3 categories
+  ---
+  duration_ms: 14.716918
+  type: 'test'
+  ...
+# Subtest: store uses case-sensitive codes and unique active codes
+ok 29 - store uses case-sensitive codes and unique active codes
+  ---
+  duration_ms: 2.215238
+  type: 'test'
+  ...
+# Subtest: claim is atomic, status and answer require separate credentials
+ok 30 - claim is atomic, status and answer require separate credentials
+  ---
+  duration_ms: 1.418621
+  type: 'test'
+  ...
+# Subtest: wrong seat, malformed SDP, and expired invitations are refused
+ok 31 - wrong seat, malformed SDP, and expired invitations are refused
+  ---
+  duration_ms: 0.926392
+  type: 'test'
+  ...
+# Subtest: release only before answer; capacity bounded
+ok 32 - release only before answer; capacity bounded
+  ---
+  duration_ms: 0.781282
+  type: 'test'
+  ...
+# Subtest: HTTP end-to-end exchange, unauthorized requests and cross-site denial
+ok 33 - HTTP end-to-end exchange, unauthorized requests and cross-site denial
+  ---
+  duration_ms: 55.818567
+  type: 'test'
+  ...
+# Subtest: ten full minutes; wall clock changes cannot expire an invite
+ok 34 - ten full minutes; wall clock changes cannot expire an invite
+  ---
+  duration_ms: 0.562503
+  type: 'test'
+  ...
+# Subtest: claim and answer near expiry have bounded grace; never reusable after completion
+ok 35 - claim and answer near expiry have bounded grace; never reusable after completion
+  ---
+  duration_ms: 0.518533
+  type: 'test'
+  ...
+# Subtest: release restores original deadline; unknown, cancelled and expired are distinct
+ok 36 - release restores original deadline; unknown, cancelled and expired are distinct
+  ---
+  duration_ms: 0.798223
+  type: 'test'
+  ...
+# Subtest: abandoned handshake actually expires after grace
+ok 37 - abandoned handshake actually expires after grace
+  ---
+  duration_ms: 0.751547
+  type: 'test'
+  ...
+# Subtest: HTTP completed invitation is distinguished from missing or expired
+ok 38 - HTTP completed invitation is distinguished from missing or expired
+  ---
+  duration_ms: 35.57649
+  type: 'test'
+  ...
+# Subtest: answer exchange alone does not retire invite; owner confirms accepted join
+ok 39 - answer exchange alone does not retire invite; owner confirms accepted join
+  ---
+  duration_ms: 0.773663
+  type: 'test'
+  ...
+1..39
+# tests 39
+# suites 0
+# pass 39
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 256.020882
+TAP version 13
+# Subtest: QUESTION checkpoint: role, fate, private state and hidden rage preserved for all players; revision advanced
+ok 1 - QUESTION checkpoint: role, fate, private state and hidden rage preserved for all players; revision advanced
+  ---
+  duration_ms: 12.63603
+  type: 'test'
+  ...
+# Subtest: ANSWER checkpoint: autonomous spirit resumes with original plan and completes
+ok 2 - ANSWER checkpoint: autonomous spirit resumes with original plan and completes
+  ---
+  duration_ms: 9.627501
+  type: 'test'
+  ...
+# Subtest: DISCUSSION restores remaining time without counting handoff outage
+ok 3 - DISCUSSION restores remaining time without counting handoff outage
+  ---
+  duration_ms: 1.220828
+  type: 'test'
+  ...
+# Subtest: VOTE preserves already cast ballot and rejects duplicate; unanimous ritual can finish
+ok 4 - VOTE preserves already cast ballot and rejects duplicate; unanimous ritual can finish
+  ---
+  duration_ms: 1.756072
+  type: 'test'
+  ...
+# Subtest: FINAL_JUDGEMENT and RESULT preserve vote and outcome across two local restores
+ok 5 - FINAL_JUDGEMENT and RESULT preserve vote and outcome across two local restores
+  ---
+  duration_ms: 1.945478
+  type: 'test'
+  ...
+# Subtest: bad checkpoint rejected without re-dealing
+ok 6 - bad checkpoint rejected without re-dealing
+  ---
+  duration_ms: 0.635727
+  type: 'test'
+  ...
+# Subtest: confirmed dwell is not counted twice after restore; old input epoch ignored
+ok 7 - confirmed dwell is not counted twice after restore; old input epoch ignored
+  ---
+  duration_ms: 0.553654
+  type: 'test'
+  ...
+# Subtest: runtime restore emits per-player private views without leaking checkpoint to guests
+ok 8 - runtime restore emits per-player private views without leaking checkpoint to guests
+  ---
+  duration_ms: 2.789595
+  type: 'test'
+  ...
+# Subtest: automatic TURN is memory-only, filtered, copied, expires, and requires public STUN enabled
+ok 9 - automatic TURN is memory-only, filtered, copied, expires, and requires public STUN enabled
+  ---
+  duration_ms: 0.703271
+  type: 'test'
+  ...
+# Subtest: durable worker withholds initial view, question, and queued commands until matching commit ACK
+ok 10 - durable worker withholds initial view, question, and queued commands until matching commit ACK
+  ---
+  duration_ms: 1.477134
+  type: 'test'
+  ...
+# Subtest: failed durable commit stops the authority rather than exposing uncommitted state
+ok 11 - failed durable commit stops the authority rather than exposing uncommitted state
+  ---
+  duration_ms: 0.77099
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 95.319342
+
+Strict targeted TypeScript compile: passed.
+Full npm install --offline: failed ENOTCACHED @types/node.
+Full Vitest, Vite build and actual device/provider verification: not run.
