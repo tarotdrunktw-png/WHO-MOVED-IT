@@ -83,14 +83,15 @@ export class GameCore {
   }
   get ritualAttempted(){return this.#ritualAttempted;}
   /** Only RoomAuthority may call after unanimous, authenticated ballots. */
-  attemptRitual(){
+  attemptRitual(willingness?:number){
     requireThat(this.#phase==='VOTE'||this.#phase==='FINAL_JUDGEMENT','Invalid ritual phase');
     requireThat(!this.#ritualAttempted,'Ritual already attempted');
     this.#ritualAttempted=true;
     const roll=this.#draw();
     const danger=this.#rage>=70?Math.min(.45,(this.#rage-60)/100):0;
     if(roll<danger){for(const p of this.#active())p.fate='SACRIFICED';this.#end('SPIRIT_WIN');return;}
-    const success=Math.min(.95,Math.max(.05,1-this.#rage/100));
+    const adjustment=willingness===undefined||!Number.isFinite(willingness)?0:(Math.max(0,Math.min(100,willingness))-50)*.003;
+    const success=Math.min(.95,Math.max(.05,1-this.#rage/100+adjustment));
     if(!this.hasActiveManipulator()&&roll<danger+(1-danger)*success){this.#end('SEEKERS_WIN');return;}
     this.#ritualFailed=true;this.#adjustRage(15);
   }

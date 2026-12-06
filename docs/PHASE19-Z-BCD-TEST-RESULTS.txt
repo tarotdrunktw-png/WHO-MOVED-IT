@@ -1,0 +1,60 @@
+Phase 19-Z B–D final execution summary (Node 22.16.0)
+
+npm run test:recovery
+# Z-C sense simulation 4 seats: zero hypothetical hit 64.3%; human actual hit 86.5%; zero consecutive same pair 26.1%
+# Z-C sense simulation 5 seats: zero hypothetical hit 46.9%; human actual hit 81.3%; zero consecutive same pair 10.7%
+# Z-C sense simulation 6 seats: zero hypothetical hit 40.2%; human actual hit 76.2%; zero consecutive same pair 7.2%
+ok 6 - bad checkpoint rejected without re-dealing
+ok 7 - confirmed dwell is not counted twice after restore; old input epoch ignored
+ok 60 - Phase19 X: late durable acknowledgement cannot publish an expired hand trial as negative evidence
+ok 61 - Phase19 X HF01: all 4–6 seats confirm profile and mission before any normal gameplay; identical gate schema in all modes
+ok 62 - Phase19 X HF01: pending intro confirmation survives checkpoint and rejects old phase, reconnect and malformed data
+ok 63 - Phase19 X HF01: durable runtime publishes completed intro only after final acknowledgement is persisted
+ok 64 - Z-A brain: all twelve personas, bounded emotions, isolated player memory and deterministic strategy
+ok 65 - Z-A authority uses brain motion and rebuilds identical private decision after handoff without exposing it
+ok 66 - Z-B/D: 240 seeded fictional profiles x 5 situations; all personas/strategies, bounded choices and target-independent hand policy
+ok 67 - Z-B: guarded strategy changes fiction odds, maintains the same lie when misdirecting and protects discovered facts
+ok 68 - Z-B: strategic spontaneous plans are physically selectable and keep the same event eligibility for same-profile human/system matches
+ok 69 - Z-C: distributed zero-mode sensing stays pair-or-none and actual human contribution stays statistically informative
+ok 70 - Z-C: willingness modifies ritual chance without bypassing active manipulators or changing existing verdict rules
+ok 71 - Z-D: real decision trace, resolved collective ballot memory, nonexpired trial cancellation on handoff and no peer leakage
+ok 72 - Z-D: offline training diagnostics only expose its own simulated brain and actual planned tokens
+ok 73 - Z-D: 21 complete scripted two-round authority matches, 4–6 seats and 0–2 manipulators, real dwell and final verdict
+# tests 73
+# pass 73
+# fail 0
+
+npm run test:signaling
+ok 6 - lock, rotate, close
+ok 7 - HTTP integrated route supports 5 independent joins
+# tests 24
+# pass 24
+# fail 0
+
+node --test cloudflare/test.mjs
+ok 6 - migration disabled by default; owner-only opt-in; joined guest only
+ok 7 - persistent election, single winner, old owner fenced, remaining guest can resume
+# tests 15
+# pass 15
+# fail 0
+
+node scripts/test-phase18-ui.mjs
+PASS practice UI mount: physical category navigation only, no external vocabulary preview
+PASS multiplayer UI mount: visible idle words, no external controls, authoritative answer board (DOM/canvas stub)
+PASS HF04 profile dialog: initial open after briefing, close/reopen, live discoveries, private-data filtering, new match and disposal (DOM stub)
+PASS HF03 dialog yields during 10-second speech, stays closed and can be reopened after
+PASS HF05 bitmap failure, context recovery and phase transitions keep idle vocabulary visible (DOM/canvas stub)
+
+node scripts/test-phase19-ui.mjs
+PASS HF03 actual multiplayer UI mount: private prompt, countdown, question lock and draft retention, early stop, ellipsis history and resume (DOM stub)
+PASS HF05 vote-to-question transition clears vote overlay and updates question controls (DOM stub)
+PASS Phase19 X real multiplayer UI: one-click private focus, note retention, per-recipient clue and mission visibility
+PASS Phase19 X discussion UI: vote, test status, interrupted evidence and resumed discussion
+PASS Phase19 X result UI: actual movement and mission reveal only at RESULT
+PASS Phase19 X transcript contradiction: alias and uncertain-answer suppression
+PASS HF01 profile then mission acknowledgement, role-private task and all-player input gate
+PASS HF01 recipient-only flash and button-operated private history
+PASS HF01 7-second cue timer and 5-second hold CSS, queued clues, duplicate suppression and no-result silence
+
+Strict TypeScript web/worker entry compilation: PASS
+Full project-wide typecheck / Vitest / Vite production build / actual Windows and mobile multiplayer: NOT RUN.

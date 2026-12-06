@@ -6,7 +6,7 @@ type State={round:number;used:boolean;votes:Record<string,string>;active?:Trial;
 export class HandTest {
  private s:State={round:0,used:false,votes:{},history:[]};
  get active(){return this.s.active;}
- vote(id:string,target:string,g:PublicGame,wall:number,random:()=>number){
+ vote(id:string,target:string,g:PublicGame,wall:number,random:()=>number,moveProbability=.70){
   const active=g.players.filter(p=>p.status==='ACTIVE').map(p=>p.id);
   if(g.phase!=='DISCUSSION'||!active.includes(id)||!active.includes(target)||!Number.isFinite(wall))throw Error('離手測試目前不可使用');
   if(this.s.round!==g.round){this.s.round=g.round;this.s.used=false;this.s.votes={};}
@@ -14,7 +14,7 @@ export class HandTest {
   this.s.votes[id]=target;
   for(const k of Object.keys(this.s.votes))if(!active.includes(k)||!active.includes(this.s.votes[k]))delete this.s.votes[k];
   if(Object.values(this.s.votes).filter(x=>x===target).length<=active.length/2)return false;
-  this.s.used=true;this.s.votes={};this.s.active={target,round:g.round,until:wall+HAND_TEST_MS,distance:0,autoMoves:random()<.70,autoSeed:Math.floor(random()*0x100000000)>>>0,autoElapsed:0,human:[],spirit:false};return true;
+  this.s.used=true;this.s.votes={};this.s.active={target,round:g.round,until:wall+HAND_TEST_MS,distance:0,autoMoves:random()<Math.max(.05,Math.min(.95,moveProbability)),autoSeed:Math.floor(random()*0x100000000)>>>0,autoElapsed:0,human:[],spirit:false};return true;
  }
  moveAuto(position:{x:number;y:number},dt:number){const a=this.s.active;if(!a?.autoMoves||dt<=0)return position;a.autoElapsed=Math.min(HAND_TEST_MS,a.autoElapsed+dt);const segment=Math.floor(a.autoElapsed/1800),hash=(n:number)=>(Math.imul(a.autoSeed^n,2654435761)>>>0)/4294967296;const tx=145+hash(segment*2+1)*510,ty=150+hash(segment*2+2)*430;const dx=tx-position.x,dy=ty-position.y,d=Math.hypot(dx,dy),step=Math.min(d,dt*.43);return d>0?{x:position.x+dx/d*step,y:position.y+dy/d*step}:position;}
  observe(distance:number,human:string[],spirit:boolean){const a=this.s.active;if(!a||!Number.isFinite(distance)||distance<.15)return;a.distance=Math.min(1e7,a.distance+distance);for(const id of human)if(id!==a.target&&!a.human.includes(id))a.human.push(id);a.spirit||=spirit;}

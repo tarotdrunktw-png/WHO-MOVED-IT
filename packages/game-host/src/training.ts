@@ -1,3 +1,5 @@
+import {spiritStrategy} from '../../spirit-ai/src/strategy';
+import {generateSpiritProfile} from '../../spirit-ai/src/profile';
 import {RoomAuthority} from './authority';
 import type {RandomSource} from '../../game-core/src/index';
 export const TRAINING_MEMBERS=[{id:'student',name:'練習者'},...['阿晴','阿哲','阿岑'].map((name,i)=>({id:'bot'+i,name}))];
@@ -6,6 +8,7 @@ export class TrainingSession {
  private a:RoomAuthority; private mono=0;private speechWall?:number;
  constructor(random?:RandomSource,private spontaneous=false){this.a=new RoomAuthority('offline-training','student',TRAINING_MEMBERS,{mode:'UNKNOWN',manipulatorWeights:[1,0],maxRounds:2,sacrificeProbability:.5},random);if(spontaneous)this.a.enableSpontaneous();}
  get view(){return this.a.view('student');}
+ debugBrain(){const c=this.a.checkpoint(this.mono,Date.now());if(c.profileSeed===undefined)return undefined;const decision=spiritStrategy(generateSpiritProfile(c.profileSeed),this.view.publicState,c.core.rage,{tests:c.handTestState.history,speech:c.spontaneousState.history,verdicts:c.verdictMemory});return {decision,trace:c.brainTrace,planned:c.spirit?.tokens.map(t=>t.text)??[]};}
  private send(id:string,action:string,fields:object){const v=this.a.view(id);this.a.receive(id,JSON.stringify({kind:'game-command',room:'offline-training',revision:v.revision,phaseRevision:v.phaseRevision,phase:v.publicState.phase,action,...fields}));}
  focus(){this.send('student','focus',{});}
  handTest(target:string){const s=this.view.publicState;if(s.phase!=='DISCUSSION')throw Error('不在討論階段');for(const p of s.players.filter(p=>p.status==='ACTIVE')){if(this.a.handTesting)break;this.send(p.id,'hand-test',{target});}}

@@ -45,7 +45,7 @@ export function dialogueMemory(p:SpiritProfile,history:readonly QuestionRecord[]
 /** Stable, context-dependent deception. Once a correct fact has been publicly
  * discovered, it cannot be replaced with a new invented answer. A lie is
  * generated from fictional identity + field, not from a prior human answer. */
-export function dialogueDisposition(p:SpiritProfile,key:ClueKey,history:readonly QuestionRecord[],asker:string|null,question:string,rage:number):{kind:'truth'|'withhold'|'lie';value:string}{
+export function dialogueDisposition(p:SpiritProfile,key:ClueKey,history:readonly QuestionRecord[],asker:string|null,question:string,rage:number,strategy?:Strategy,autonomousTurns:readonly number[]=[]):{kind:'truth'|'withhold'|'lie';value:string}{
  const trueValue=clueValue(p,key),mem=dialogueMemory(p,history,asker),{trust,hostility}=spiritRelationship(history,asker,question);
  if(key==='name'||key==='age'||key==='year'||key==='job'||mem.known.has(key)||trust>=70&&hostility<40&&rage<70)return {kind:'truth',value:trueValue};
  const guarded=hostility>=40||trust<=25||rage>=70;
@@ -54,15 +54,21 @@ export function dialogueDisposition(p:SpiritProfile,key:ClueKey,history:readonly
  // Even a guarded spirit remains playable: hostility changes disclosure odds, not every fact.
  const roll=hashText(`${p.name}|${key}|${clean(question)}|${history.length}|guarded`)%100;
  const deceptive=name==='狡猾型'||name==='混亂型';
- if(deceptive&&sensitive.has(key)&&roll<30){
+ // Brain changes disclosure odds only in guarded sensitive conversations.
+ const lieChance=deceptive?(strategy==='misdirect'?40:strategy==='cooperate'?12:30):0;
+ const hideChance=strategy==='guard'?30:strategy==='cooperate'||strategy==='hint'?10:20;
+ if(deceptive&&sensitive.has(key)){
   const choices=(fieldPools[key]??[]).filter(v=>v!==trueValue);
-  if(choices.length)return {kind:'lie',value:choices[hashText(`${p.name}|${p.year}|${key}|fiction`)%choices.length]};
+  if(choices.length){const cover=choices[hashText(`${p.name}|${p.year}|${key}|fiction`)%choices.length];
+   const remembered=strategy==='misdirect'&&autonomousTurns.some(i=>{const h=history[i];return !!h&&conversationIntent(h.question)===key&&h.answer.join('')===cover;});
+   if(remembered||roll<lieChance)return {kind:'lie',value:cover};
+  }
  }
- if(sensitive.has(key)&&(deceptive?roll>=30&&roll<50:roll<20))return {kind:'withhold',value:name==='膽怯型'?'不敢說':name==='混亂型'?'記不清':'不願說'};
+ if(sensitive.has(key)&&(roll>=lieChance&&roll<lieChance+hideChance))return {kind:'withhold',value:name==='膽怯型'?'不敢說':name==='混亂型'?'記不清':'不願說'};
  return {kind:'truth',value:trueValue};
 }
 
-export function planDialogue(question:string,p:SpiritProfile,deck:PublicDeck,history:readonly QuestionRecord[],asker:string|null,rage=25,players:readonly PlayerPublic[]=[],speechHistory:readonly {after:number;answer:readonly string[]}[]=[],strategy?:Strategy):SpiritToken[]{
+export function planDialogue(question:string,p:SpiritProfile,deck:PublicDeck,history:readonly QuestionRecord[],asker:string|null,rage=25,players:readonly PlayerPublic[]=[],speechHistory:readonly {after:number;answer:readonly string[]}[]=[],strategy?:Strategy,departure?:number,autonomousTurns:readonly number[]=[]):SpiritToken[]{
  const q=clean(question).replace(/^(?:想)?問(?:一下)?你(?=名字|姓名|年齡|幾歲|性別)/,''),raw=normalizeQuestion(question),mem=dialogueMemory(p,history,asker),{trust,hostility}=spiritRelationship(history,asker,question),guarded=hostility>=40||trust<=25||rage>=70;
  const tokenCache=new Map<string,SpiritToken|undefined>();
  const token=(text:string):SpiritToken|undefined=>{if(tokenCache.has(text))return tokenCache.get(text);const bank=baseWord(text)?undefined:bankForWord(deck,text);const result:SpiritToken|undefined=baseWord(text)?{kind:/^\d$/.test(text)?'number':'base',text,bank:null}:bank===undefined?undefined:{kind:'dynamic',text,bank};tokenCache.set(text,result);return result;};
@@ -72,11 +78,12 @@ export function planDialogue(question:string,p:SpiritProfile,deck:PublicDeck,his
  const tone=()=>reply(voice,...voice.map(w=>[w]),['不知']);
  const refused=(a:readonly string[])=>/^(?:不好說|不想聊|不想回答|不願說|不敢說|不知|不知道|勿問|請說清楚|無可奉告|問別的|不關我事|你猜|記不清)$/.test(a.join(''));
  const repeated=history.length>=2&&history.slice(-2).every(h=>refused(h.answer));
- const disposition=(key:ClueKey)=>{const d=dialogueDisposition(p,key,history,asker,question,rage);return d.kind==='withhold'&&repeated?{kind:'truth' as const,value:clueValue(p,key)}:d;};
+ const disposition=(key:ClueKey)=>{const d=dialogueDisposition(p,key,history,asker,question,rage,strategy,autonomousTurns);return d.kind==='withhold'&&repeated?{kind:'truth' as const,value:clueValue(p,key)}:d;};
  const fact=(key:ClueKey)=>{const d=disposition(key);return d.kind==='truth'?clueValue(p,key):d.value;};
  const deathDetails=()=>{const d=disposition('death');return d.kind==='withhold'?[d.value]:[...(DEATH_EVENTS[d.value as keyof typeof DEATH_EVENTS]??[]),d.value];};
  const unknown=()=>reply(['不知']);
  if(selfOrReal.test(q))return unknown();
+ if(/^(?:你|您|碟仙|靈體)?(?:是(?:不是)?|是否是)?(?:系統靈體|真人操盤者|真人|電腦|AI|人工智慧)(?:嗎)?$/i.test(q)||/誰在操盤|誰在控制碟子|有人在操盤嗎|有沒有操盤者/.test(q))return reply([strategy==='misdirect'?'不要相信':'不確定'],['不知']);
  const greeting=question.normalize('NFKC').replace(/[\s\p{P}~]/gu,'');
  if(/^(?:碟仙|靈體)?(?:你好|您好|你好啊|你好呀|哈囉|嗨|早安|晚安)$/.test(greeting))return reply(['你好']);
  if(/^(?:碟仙|靈體)?(?:你好嗎|您好嗎|最近好嗎|你還好嗎|你今天好嗎)$/.test(greeting))return reply([guarded?'平靜':p.personality.name==='憂鬱型'?'孤單':'還好'],['好']);
@@ -189,6 +196,7 @@ export function planDialogue(question:string,p:SpiritProfile,deck:PublicDeck,his
  if(/誰害|被殺|謀殺|兇手|凶手|有人害/.test(q))return reply(['否',p.death],['否']);
  if(/幫你|幫助你|需要什麼|怎麼幫|如何幫|救你/.test(q))return guarded?reply(['不必'],[fact('wish')]):reply(['幫我',p.wish],[p.wish],[p.object]);
  if(/想念|掛念|等待誰|等誰/.test(q))return guarded?reply([fact('relation')]):reply(['思念',p.relation],[p.relation]);
+ if(/離開|安息|送仙|走嗎/.test(q)&&departure!==undefined)return departure>=65?reply(['願意'],['好']):departure>=40?reply(['還沒',p.wish],['還沒']):reply(['不願'],['還沒']);
  if(/離開|安息|送仙|走嗎/.test(q))return guarded?reply(['不願'],['還沒']):trust>=70?reply(['願意',p.wish],['願意']):reply(['還沒',p.wish],['還沒']);
  if(questionAttitude(question)==='kind'&&/謝謝|感謝|抱歉|對不起/.test(q))return guarded?reply(['不必']):reply([p.motion==='angry'?'夠了':'謝謝'],['好']);
  if(/心情|感覺|恨我們|生氣|開心|難過|害怕嗎/.test(q))return guarded?reply([p.personality.name==='膽怯型'?'害怕':'憤怒']):trust>=70?reply(['放心'],['謝謝']):tone();
