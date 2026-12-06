@@ -10,6 +10,7 @@ export class TrainingSession {
  get view(){return this.a.view('student');}
  debugBrain(){const c=this.a.checkpoint(this.mono,Date.now());if(c.profileSeed===undefined)return undefined;const decision=spiritStrategy(generateSpiritProfile(c.profileSeed),this.view.publicState,c.core.rage,{tests:c.handTestState.history,speech:c.spontaneousState.history,verdicts:c.verdictMemory});return {decision,trace:c.brainTrace,planned:c.spirit?.tokens.map(t=>t.text)??[]};}
  private send(id:string,action:string,fields:object){const v=this.a.view(id);this.a.receive(id,JSON.stringify({kind:'game-command',room:'offline-training',revision:v.revision,phaseRevision:v.phaseRevision,phase:v.publicState.phase,action,...fields}));}
+ shareSense(serial:number){this.send('student','share-sense',{serial});}
  focus(){this.send('student','focus',{});}
  handTest(target:string){const s=this.view.publicState;if(s.phase!=='DISCUSSION')throw Error('不在討論階段');for(const p of s.players.filter(p=>p.status==='ACTIVE')){if(this.a.handTesting)break;this.send(p.id,'hand-test',{target});}}
  question(text:string){if(this.view.publicState.questionerId!=='student')throw Error('還未輪到你');this.send('student','question',{text});}

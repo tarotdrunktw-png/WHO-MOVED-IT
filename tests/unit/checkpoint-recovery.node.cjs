@@ -374,3 +374,18 @@ test('Z-D: 21 complete scripted two-round authority matches, 4â€“6 seats and 0â€
   assert.equal(a.view('z0').publicState.outcome,'SEEKERS_WIN');assert.equal(a.view('z0').publicState.history.length,2*n);const saved=a.checkpoint(mono,1000);assert(saved.brainTrace.length<=32);assert.equal(saved.verdictMemory.length,2);assert(Buffer.byteLength(JSON.stringify(saved))<100000);matches++;
  }assert.equal(matches,21);assert.equal(answers,216);
 });
+
+test('Y: countermeasures are authority gated, bounded, private and survive restore',()=>{
+ const a=create({...rules,manipulatorWeights:[0,1]});const m=members.find(p=>a.view(p.id).privateState.faction==='MANIPULATOR').id,q=members.find(p=>p.id!==m).id;
+ assert.throws(()=>action(a,m,'skill',{skill:'conceal'}));action(a,'p0','question',{text:'Q'});
+ assert.throws(()=>action(a,q,'skill',{skill:'conceal'}));assert.throws(()=>action(a,m,'skill',{skill:'unknown'}));
+ action(a,m,'skill',{skill:'conceal'});assert.equal(a.view(m).deduction.skills.conceal,1);assert.equal(a.view(q).deduction.skills,undefined);assert.throws(()=>action(a,m,'skill',{skill:'conceal'}));
+ action(a,m,'skill',{skill:'misdirect'});assert.throws(()=>action(a,m,'skill',{skill:'misdirect'}));action(a,m,'skill',{skill:'recover'});assert.throws(()=>action(a,m,'skill',{skill:'recover'}));
+ const b=restore(a);assert.deepEqual(b.view(m).deduction.skills,a.view(m).deduction.skills);assert.equal(b.view(q).deduction.skills,undefined);assert.throws(()=>action(b,m,'skill',{skill:'misdirect'}));
+ b.finishTestAnswer();assert.deepEqual(b.checkpoint(0,1000).deductionState.conceal,{});assert.deepEqual(b.checkpoint(0,1000).deductionState.misdirect,{});
+ action(b,'p1','question',{text:'Q'});action(b,m,'skill',{skill:'conceal'});assert.equal(b.view(m).deduction.skills.conceal,0);
+});
+test('Y: sharing is opt-in, authentic, scoped to discussion, deduplicated and migrates',()=>{
+ const a=create();discussionFor(a);const cp=a.checkpoint(0,1000);cp.deductionState.serial=3;cp.deductionState.clues.p0=[1,2,3].map(serial=>({serial,round:1,turn:0,kind:'focus',candidates:['p1','p2']}));const b=RoomAuthority.restore(cp,0,1000);
+ assert.equal(b.view('p1').deduction.clues.length,0);assert.equal(b.view('p1').deduction.shared.length,0);assert.throws(()=>action(b,'p1','share-sense',{serial:1}));action(b,'p0','share-sense',{serial:1});assert.equal(b.view('p1').deduction.shared[0].by,'p0');assert.equal(b.view('p1').deduction.clues.length,0);assert.throws(()=>action(b,'p0','share-sense',{serial:1}));action(b,'p0','share-sense',{serial:2});assert.throws(()=>action(b,'p0','share-sense',{serial:3}));const c=restore(b);assert.deepEqual(c.view('p2').deduction.shared,b.view('p2').deduction.shared);assert.throws(()=>action(c,'p0','share-sense',{serial:3}));
+});

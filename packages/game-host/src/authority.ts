@@ -170,9 +170,11 @@ export class RoomAuthority {
       if(list.includes(id))return;list.push(id);this.revision++;if(!this.introPending())this.phaseRevision=this.revision;return;
     }
     if(this.paused)throw Error('Ritual paused');
-    const scoped=(p.action==='ready'||p.action==='vote'||p.action==='focus'||p.action==='hand-test')&&p.phaseRevision===this.phaseRevision&&p.phase===before&&p.revision>=this.phaseRevision&&p.revision<=this.revision;
-    if(p.revision!==this.revision&&!scoped||p.phaseRevision!==undefined&&(p.action==='ready'||p.action==='vote'||p.action==='focus'||p.action==='hand-test')&&!scoped||p.action==='vote'&&!scoped)throw Error('Invalid or stale command');
+    const scoped=(p.action==='ready'||p.action==='vote'||p.action==='focus'||p.action==='hand-test'||p.action==='skill'||p.action==='share-sense')&&p.phaseRevision===this.phaseRevision&&p.phase===before&&p.revision>=this.phaseRevision&&p.revision<=this.revision;
+    if(p.revision!==this.revision&&!scoped||p.phaseRevision!==undefined&&(p.action==='ready'||p.action==='vote'||p.action==='focus'||p.action==='hand-test'||p.action==='skill'||p.action==='share-sense')&&!scoped||p.action==='vote'&&!scoped)throw Error('Invalid or stale command');
     if(p.action==='question'&&typeof p.text==='string'&&p.text.length<=300)this.core.submitQuestion(id,p.text);
+    else if(p.action==='skill'&&this.core.privateView(id).fate==='ACTIVE')this.deduction.useSkill(id,p.skill,this.core.publicView());
+    else if(p.action==='share-sense'&&Number.isSafeInteger(p.serial)&&this.core.privateView(id).fate==='ACTIVE')this.deduction.share(id,p.serial,this.core.publicView());
     else if(p.action==='focus'&&this.core.privateView(id).fate==='ACTIVE')this.deduction.start(id,this.core.publicView(),wall);
     else if(p.action==='hand-test'&&typeof p.target==='string'&&this.core.privateView(id).fate==='ACTIVE'){if(this.handTest.vote(id,p.target,this.core.publicView(),wall,secureRandom,this.decision()?.handMove)){this.trace('hand-test',`moveProbability=${this.decision()?.handMove??.7}`);this.core.delayDiscussion(HAND_TEST_MS);this.saucer=undefined;this.spirit=undefined;this.spiritSaucer=undefined;this.phaseRevision=this.revision+1;}}
     else if(p.action==='board-page')throw Error('Select category or page with the saucer');
