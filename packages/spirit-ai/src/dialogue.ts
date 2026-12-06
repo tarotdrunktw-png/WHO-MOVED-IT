@@ -1,3 +1,4 @@
+import type {Strategy} from './brain';
 import {spiritRelationship,questionAttitude} from '../../game-core/src/spirit-attitude';
 import {clueIntent,clueValue,discoverClue,normalizeQuestion,aliases,type ClueKey} from './discovery';
 import {planFactualReply} from './factual-reply';
@@ -61,7 +62,7 @@ export function dialogueDisposition(p:SpiritProfile,key:ClueKey,history:readonly
  return {kind:'truth',value:trueValue};
 }
 
-export function planDialogue(question:string,p:SpiritProfile,deck:PublicDeck,history:readonly QuestionRecord[],asker:string|null,rage=25,players:readonly PlayerPublic[]=[],speechHistory:readonly {after:number;answer:readonly string[]}[]=[]):SpiritToken[]{
+export function planDialogue(question:string,p:SpiritProfile,deck:PublicDeck,history:readonly QuestionRecord[],asker:string|null,rage=25,players:readonly PlayerPublic[]=[],speechHistory:readonly {after:number;answer:readonly string[]}[]=[],strategy?:Strategy):SpiritToken[]{
  const q=clean(question).replace(/^(?:想)?問(?:一下)?你(?=名字|姓名|年齡|幾歲|性別)/,''),raw=normalizeQuestion(question),mem=dialogueMemory(p,history,asker),{trust,hostility}=spiritRelationship(history,asker,question),guarded=hostility>=40||trust<=25||rage>=70;
  const tokenCache=new Map<string,SpiritToken|undefined>();
  const token=(text:string):SpiritToken|undefined=>{if(tokenCache.has(text))return tokenCache.get(text);const bank=baseWord(text)?undefined:bankForWord(deck,text);const result:SpiritToken|undefined=baseWord(text)?{kind:/^\d$/.test(text)?'number':'base',text,bank:null}:bank===undefined?undefined:{kind:'dynamic',text,bank};tokenCache.set(text,result);return result;};
@@ -198,7 +199,7 @@ export function planDialogue(question:string,p:SpiritProfile,deck:PublicDeck,his
  const fallback:Record<string,string[]>={溫柔型:['不好說','問別的'],憂鬱型:['不想聊','不好說'],暴躁型:['別鬧','勿問'],狡猾型:['你猜','不好說'],怨恨型:['不想回答','勿問'],膽怯型:['不敢說','不知'],傲慢型:['不關我事','不想回答'],童真型:['好有趣','你猜'],理性型:['不知','不好說'],神秘型:['無可奉告','你猜'],冷漠型:['不想聊','不關我事'],混亂型:['記不清','不知']};
  const options=fallback[p.personality.name]??['不知'];const roll=hashText(`${p.name}|${q}|${history.length}`)%100;
  // Unknown free conversation: redirect explicitly to an actual story thread rather than pretend to understand.
- if(!repeated&&roll<5)return reply([options[roll%options.length]],['不知']);
+ if(!repeated&&roll<(strategy==='cooperate'||strategy==='hint'?0:5))return reply([options[roll%options.length]],['不知']);
  // Continue the last meaningful subject or explicitly introduce another topic.
  const thread=mem.latest??mem.personal;
  const continuation=thread==='death'?['想說',...deathDetails()]:thread==='object'?['想說',p.wish]:thread==='wish'?['想說',p.relation,p.object]:thread==='relation'?['思念',p.relation]:thread==='job'?['生前',p.job,p.pastime]:undefined;
@@ -206,5 +207,6 @@ export function planDialogue(question:string,p:SpiritProfile,deck:PublicDeck,his
  const last=mem.last?.answer.join('');
  const start=hashText(`${p.name}|topic|${history.length}`)%topics.length;
  const rotated=topics.slice(start).concat(topics.slice(0,start)).filter(words=>words.join('')!==last);
+ if(strategy==='hint'&&last!==['想說',p.wish].join(''))rotated.unshift(['想說',p.wish]);
  return reply(...(continuation&&continuation.join('')!==last?[continuation]:[]),...rotated,['問我吧'],['不知']);
 }

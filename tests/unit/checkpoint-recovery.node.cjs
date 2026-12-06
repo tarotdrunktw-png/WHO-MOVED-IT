@@ -296,3 +296,12 @@ test('Phase19 X HF01: durable runtime publishes completed intro only after final
  for(const p of members.slice(0,-1)){command(p.id,'intro-mission');view=ack();assert(view.paused);}
  command(members.at(-1).id,'intro-mission');const pending=events.at(-1);assert.equal(pending.kind,'commit');assert.equal(pending.snapshot.authority.intro.mission.length,4);const count=events.length;mono+=20000;runtime.step();assert.equal(events.length,count);view=ack();assert(!view.paused);assert(view.views.every(v=>!v.intro));runtime.stop();
 });
+
+test('Z-A brain: all twelve personas, bounded emotions, isolated player memory and deterministic strategy',()=>{
+ const {SpiritBrain}=load('spirit-ai/src/brain.js');const seen=new Set();const goals=new Set();const a=create();const base=a.view('p0').publicState;
+ for(let seed=0;seed<512&&seen.size<12;seed++){const p=generateSpiritProfile(seed);if(seen.has(p.motion))continue;seen.add(p.motion);const b=new SpiritBrain(p),g={...base,questionerId:'p0',currentQuestion:'謝謝你',history:[]};const calm=b.assess(g,25);goals.add(calm.goal);assert.deepEqual(b.assess(g,25),calm);const hostile=b.assess({...g,currentQuestion:'騙子，閉嘴',history:[{playerId:'p0',question:'滾開',answer:['不知']}]},80);assert(hostile.anger>calm.anger);assert(hostile.relations[0].trust<calm.relations[0].trust);assert.deepEqual(hostile.relations[1],calm.relations[1]);for(const v of [hostile.anger,hostile.willingness,hostile.honesty])assert(v>=0&&v<=100);assert(hostile.temper>=.8&&hostile.temper<=1.3);assert.equal(hostile.scores[hostile.strategy],Math.max(...Object.values(hostile.scores)));}
+ assert.equal(seen.size,12);assert(goals.size>=7);
+});
+test('Z-A authority uses brain motion and rebuilds identical private decision after handoff without exposing it',()=>{
+ const {SpiritBrain}=load('spirit-ai/src/brain.js');const a=create();action(a,'p0','question',{text:'你好，謝謝你'});a.stepSaucer(0);const cp=a.checkpoint(0,1000),v=a.view('p0');const brain=new SpiritBrain(profileOf(a));const expected=brain.assess(v.publicState,cp.core.rage??25);assert.equal(cp.spirit.temper,expected.temper);const b=RoomAuthority.restore(cp,100,2000,{room:'next',hostId:'p1'});assert.equal(b.checkpoint(100,2000).spirit.temper,cp.spirit.temper);assert.deepEqual(brain.assess(b.view('p1').publicState,cp.core.rage??25),expected);for(const p of members){const view=b.view(p.id);assert(!('brain' in view));assert(!('strategy' in view));assert(!('relations' in view));}
+});
