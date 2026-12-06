@@ -1,7 +1,9 @@
 import {mountAuthority,type RoomOptions} from './authority-ui';
 import {RoomLink,newId,readRoster,type Member,type Snapshot} from '../../../packages/network-webrtc/src/room';
 import {validateName} from '../../../packages/ui/src/settings';
-const API='/__wmi/rooms';
+const API = location.hostname.endsWith('.github.io')
+  ? 'https://who-moved-it-signaling.mikeduolee.workers.dev/__wmi/rooms'
+  : '/__wmi/rooms';
 const RESUME_KEY='wmi-resume-v1';
 type Resume={code:string;claim:Claim;name:string;stun:boolean};
 function validResume(raw:string|null):Resume|undefined{try{const r=JSON.parse(raw||'null');if(r&&/^(?:[A-Za-z0-9]{8}|[a-f0-9]{32})$/.test(r.code)&&/^[a-f0-9]{32}$/.test(r.claim?.id)&&/^[a-f0-9]{32}$/.test(r.claim?.room)&&/^[a-f0-9]{48}$/.test(r.claim?.token)&&typeof r.name==='string')return r;}catch{}return undefined;}
