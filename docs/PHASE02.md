@@ -1,0 +1,5 @@
+# Phase 02 — authority core
+Implemented: lobby identity validation, explicit weighted role draw, turn queue, answer history, 600s discussion, ready transition, hidden removal, public/private snapshots, final verdict and terminal extinction/abort.
+No UI changes. No networking or authenticated peer binding yet. GameCore is host-only; appendConfirmedWord, applyVoteDecision, resolveFinal and endExtinction are internal authority calls, not peer commands. Future phases must validate dwell, ballots and crisis before invoking them.
+Rules are explicit inputs, not room defaults. UNKNOWN never ends just because manipulators are absent. Provisional final verdict compares the exact active manipulator set (empty set accepted); historical distinction, ballot aggregation, minimum survivor policy and classic-mode endings remain open. No automatic vote threshold or rescue implementation.
+Verification: isolated TypeScript compilation and 14 standalone runtime scenarios in Linux; Windows PowerShell and full npm checks must run locally.

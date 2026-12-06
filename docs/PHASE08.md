@@ -1,0 +1,2 @@
+# Phase 08 — Manual P2P room invitations
+Host generates one independent offer per seat; guest returns answer bound to room/seat. Host admits unique validated names and publishes roster. Up to five guest channels. No signaling backend, TURN, room discovery, gameplay, voice or reconnect yet. Room mode/voice settings are previews only. Leaving page closes connections. Failed/pending seats may be manually removed. Room identifiers are labels, not authentication. Share SDP only with trusted people. Phase 09 adds authoritative gameplay protocol. Dwell remains 1500ms.

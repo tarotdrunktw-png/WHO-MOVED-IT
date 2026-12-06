@@ -1,0 +1,1 @@
+Requires 01B. Guest recovery uses sessionStorage first, then localStorage. Web Locks guard same-origin duplicate seats. Persistent fallback remembers only the last guest in a browser profile. Host migration and host recovery are excluded. Existing host grace timer unchanged. Browser validation required.

@@ -1,0 +1,2 @@
+# Phase 09 — Authority integration test
+Both short and manual invite paths bind commands to authenticated connection seats. Host starts only at selected capacity, applies selected mode/weights, and sends per-peer projections with revisions. Question and ready commands only; answer completion is explicitly host-only test action. No real saucer synchronization or voting yet. Provisional rounds 2/3 and sacrifice probability .5. Disconnect aborts match; no migration/reconnect. Host trust limitation remains. Full Windows and multi-browser tests pending.

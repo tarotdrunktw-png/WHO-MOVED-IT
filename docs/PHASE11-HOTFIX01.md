@@ -1,0 +1,2 @@
+# Phase 11 Hotfix 01
+Allow host tick gaps up to 1250 ms without resetting unfinished dwell. Reset unfinished dwell for longer gaps. Velocity is still cleared for gaps above 250 ms. Selection remains host authoritative, with 1500 ms dwell and one confirmation per entry. Add regression tests and confirmation label. Background tabs may still be suspended for longer intervals; keep host visible. No signaling or role changes.

@@ -1,0 +1,1 @@
+Phase 14 HF01B: guest refresh recovery. Requires HF01A. Same-tab sessionStorage, existing host must remain online. Host migration not implemented. Node signaling tests 24 passed; entry-point tsc passed. Full Vitest/build/browser validation required locally.

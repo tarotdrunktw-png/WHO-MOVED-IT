@@ -1,0 +1,2 @@
+# Art direction
+Eastern folk horror, aged wood table, yellowed paper, white porcelain, cinnabar fixed upward arrow, ink brush effects. Each active player one complete anatomically plausible hand plus wrist and distal third forearm; no shoulder/elbow/head. Index finger on rim; no arrow occlusion. Fixed board orientation. Four local horror levels, safe mode, equivalent information, no high frequency flashing. Blender editable source and GLB export later. No actual 3D assets yet.

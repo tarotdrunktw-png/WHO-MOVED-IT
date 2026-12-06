@@ -1,0 +1,2 @@
+# Security model
+Host is trusted for casual friend games, but can inspect or alter authority. Workers, obfuscation and encryption are not protection against malicious host. Non-host clients receive authorized information only. No public secret logs, DOM data or snapshots. Use secure random and consider commit-reveal as audit, not host secrecy. Host migration deferred; host elimination does not stop simulation. No cash rewards or competitive ranking. Browser dev server stays on loopback.

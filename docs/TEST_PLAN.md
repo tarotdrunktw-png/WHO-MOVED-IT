@@ -1,0 +1,2 @@
+# Test plan
+Scaffold: npm.cmd run typecheck, npm.cmd run test, npm.cmd run build, npm.cmd run dev and inspect local page. Later: all answer cells reachable 4–6 seats; dwell reset and no duplicates; no rotation/occlusion; private data isolation; zero/one/two manipulators; host disconnect; voice permissions; P2P across NAT; horror information equivalence; final truth replay. Do not claim any unrun tests passed.

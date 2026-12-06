@@ -1,0 +1,2 @@
+# Phase 17 Hotfix 04 — diagnostics only
+Click 效能診斷 on the board in host and guest windows. Keep both visible; record 15–30 seconds during moving saucer, download JSON from each. No personal or secret game data is exported. Packet gap uses accepted snapshots; sequence gaps can include dropped/reordered frames, not necessarily network loss. FPS is requestAnimationFrame callback frequency, not a GPU-present measurement. Paint duration measures CPU submission time. No gameplay or interpolation change.

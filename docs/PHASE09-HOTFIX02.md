@@ -1,0 +1,3 @@
+# Phase 09 Hotfix 02 — Text interaction
+
+Room chat is available in the lobby, discussion (active players only), and results. Host derives sender name from authenticated seat and validates phase, message length, and rate. Chat is session-local, not persisted, and new players receive new messages only. Up to 100 messages displayed. Text chat does not change gameplay revision except cancelling a sender's ready status during discussion. Questions retain their draft and focus across updates; only the current questioner can submit. Both short and manual room transports are supported. No voice or voting changes. Browser and Windows installation require local verification.
