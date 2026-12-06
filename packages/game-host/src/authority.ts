@@ -6,13 +6,34 @@ import {generateSpiritProfile,publicSpiritProfile,validProfileSeed,PROFILE_VERSI
 import {SpiritDriver,SPIRIT_PERSONALITIES,spiritTemper} from './spirit-driver';
 import {NetworkSaucer,validInput} from '../../physics/src/network-saucer';
 import {spiritRelationship} from '../../game-core/src/spirit-attitude';
-import { GameCore, type RandomSource } from '../../game-core/src/index';
+import {SPONTANEOUS_MS,SPONTANEOUS_CHANCE,SPONTANEOUS_DELAY_MIN,SPONTANEOUS_DELAY_MAX,planSpontaneous,type SpontaneousSpeech,type SpontaneousRecord} from './spontaneous';
+import { GameCore, secureRandom, type RandomSource } from '../../game-core/src/index';
 import { viewForAuthenticatedPeer } from './index';
 import { maxManipulators } from '../../shared-protocol/src/constants';
 import type { MatchRules } from '../../shared-protocol/src/game';
 import type { Member } from '../../network-webrtc/src/room';
 export class RoomAuthority {
   private core: GameCore;
+  private spontaneousEnabled=false;
+  private spontaneousRandom:RandomSource=secureRandom;
+  private spontaneousDue?:number;
+  private spontaneousUsed=false;
+  private spontaneous?:SpontaneousSpeech;
+  private spontaneousHistory:SpontaneousRecord[]=[];
+  /** Enabled in actual multiplayer sessions; explicit opt-in for deterministic core tests. */
+  enableSpontaneous(random:RandomSource=secureRandom){this.spontaneousEnabled=true;this.spontaneousRandom=random;}
+  get interrupting(){return !!this.spontaneous;}
+  private endSpontaneous(){const e=this.spontaneous;if(!e)return false;const s=this.core.publicView();this.spontaneousHistory.push({id:e.id,after:s.history.length,round:s.round,answer:[...e.words,'...']});this.spontaneous=undefined;this.saucer=undefined;this.spirit=undefined;this.spiritSaucer=undefined;this.revision++;this.phaseRevision=this.revision;return true;}
+  private tickSpontaneous(now:number){
+    if(this.spontaneous){if(now>=this.spontaneous.until||this.core.phase!=='QUESTION')return this.endSpontaneous();return false;}
+    if(!this.spontaneousEnabled||this.paused||this.core.phase!=='QUESTION'||this.spontaneousUsed)return false;
+    if(this.spontaneousDue===undefined){if(this.spontaneousRandom()>=SPONTANEOUS_CHANCE){this.spontaneousUsed=true;return false;}this.spontaneousDue=now+SPONTANEOUS_DELAY_MIN+Math.floor(this.spontaneousRandom()*(SPONTANEOUS_DELAY_MAX-SPONTANEOUS_DELAY_MIN));return false;}
+    if(now<this.spontaneousDue)return false;
+    this.spontaneousUsed=true;this.spontaneousDue=undefined;this.saucer=undefined;this.spirit=undefined;this.spiritSaucer=undefined;
+    this.revision++;this.phaseRevision=this.revision;this.spontaneous={id:this.revision,until:now+SPONTANEOUS_MS,words:[],stopped:false};return true;
+  }
+  private canMove(id:string){if(!this.spontaneous)return this.core.canManipulate(id);const p=this.core.privateView(id);return !this.spontaneous.stopped&&p.fate==='ACTIVE'&&p.faction==='MANIPULATOR';}
+
   private ids: Set<string>;
   revision=0;
   private phaseRevision=0;
@@ -51,7 +72,7 @@ export class RoomAuthority {
     const active=[...new Set(ids)].filter(id=>this.ids.has(id)&&!this.departed.has(id)).sort();
     if(this.core.publicView().phase==='RESULT')return false;
     const old=this.reconnect;
-    if(!active.length){if(!old)return false;const elapsed=Math.max(0,now-old.since);this.core.delayDiscussion(elapsed);if(this.briefingUntil)this.briefingUntil+=elapsed;if(this.departure)this.departure.until+=elapsed;this.saucer?.resumeAfterPause(this.revision+1);this.reconnect=undefined;}
+    if(!active.length){if(!old)return false;const elapsed=Math.max(0,now-old.since);if(this.spontaneousDue!==undefined)this.spontaneousDue+=elapsed;this.core.delayDiscussion(elapsed);if(this.briefingUntil)this.briefingUntil+=elapsed;if(this.departure)this.departure.until+=elapsed;this.saucer?.resumeAfterPause(this.revision+1);this.reconnect=undefined;}
     else {if(old&&old.until===until&&old.ids.join('|')===active.join('|'))return false;this.reconnect={since:old?.since??now,until,ids:active};}
     this.revision++;this.phaseRevision=this.revision;return true;
   }
@@ -59,6 +80,7 @@ export class RoomAuthority {
   depart(ids:readonly string[],now:number){
     if(this.core.publicView().phase==='RESULT')return false;
     const fresh=ids.filter(id=>this.ids.has(id)&&!this.departed.has(id));if(!fresh.length)return false;
+    this.endSpontaneous();
     for(const id of fresh)this.departed.add(id);
     const fatal=this.ids.size-this.departed.size<4;
     if(fatal)this.briefingUntil=0;
@@ -79,7 +101,7 @@ export class RoomAuthority {
   }
   private setSpiritProfile(seed:number){this.profileSeed=seed;this.profile=generateSpiritProfile(seed);this.spiritStyle=this.profile.motion;}
   /** Internal capture only. Restore and persistence require a separately fenced protocol. */
-  checkpoint(nowMono:number,nowWall:number){return structuredClone({schema:1 as const,room:this.room,hostId:this.hostId,capturedAt:nowWall,ids:[...this.ids],revision:this.revision,phaseRevision:this.phaseRevision,core:this.core.checkpoint(),ballots:[...this.ballots.entries()],ritualBallots:[...this.ritualBallots],spiritStyle:this.spiritStyle,profileSeed:this.profileSeed,profileVersion:this.profileSeed===undefined?undefined:PROFILE_VERSION,discovered:[...this.discovered],departed:[...this.departed],departure:this.departure,reconnect:this.reconnect,briefingUntil:this.briefingUntil,saucer:this.saucer?.checkpoint(nowMono),spirit:this.spiritSaucer===this.saucer?this.spirit?.checkpoint():undefined});}
+  checkpoint(nowMono:number,nowWall:number){return structuredClone({schema:1 as const,room:this.room,hostId:this.hostId,capturedAt:nowWall,ids:[...this.ids],revision:this.revision,phaseRevision:this.phaseRevision,core:this.core.checkpoint(),ballots:[...this.ballots.entries()],ritualBallots:[...this.ritualBallots],spiritStyle:this.spiritStyle,spontaneousState:{enabled:this.spontaneousEnabled,used:this.spontaneousUsed,due:this.spontaneousDue,active:this.spontaneous,history:this.spontaneousHistory},profileSeed:this.profileSeed,profileVersion:this.profileSeed===undefined?undefined:PROFILE_VERSION,discovered:[...this.discovered],departed:[...this.departed],departure:this.departure,reconnect:this.reconnect,briefingUntil:this.briefingUntil,saucer:this.saucer?.checkpoint(nowMono),spirit:this.spiritSaucer===this.saucer?this.spirit?.checkpoint():undefined});}
   /** Server- or trusted-host-only restore. Does not itself grant authority or migrate network peers. */
   static restore(input:unknown,nowMono:number,nowWall:number,newHost?:{room:string;hostId:string},random?:RandomSource){
     const c=structuredClone(input) as ReturnType<RoomAuthority['checkpoint']>;
@@ -99,12 +121,20 @@ export class RoomAuthority {
     a.ids=new Set(c.ids);a.revision=c.revision+1;a.phaseRevision=a.revision;a.ballots=new Map(c.ballots);a.ritualBallots=new Set(c.ritualBallots);a.spiritStyle=c.spiritStyle;if(c.profileSeed!==undefined){a.setSpiritProfile(c.profileSeed);if(a.spiritStyle!==c.spiritStyle)throw Error('Inconsistent spirit profile');}if(c.discovered?.length){if(!a.profile||c.discovered.some(k=>!s.history.some(h=>discoverClue(a.profile!,h.question,h.answer)?.key===k)))throw Error('Invalid discovery evidence');a.discovered=new Set(c.discovered);}a.departed=new Set(c.departed);a.briefingUntil=c.briefingUntil?c.briefingUntil+shift:0;
     if(c.departure)a.departure={...c.departure,until:c.departure.until+shift};
     if(c.reconnect)a.reconnect={...c.reconnect,since:c.reconnect.since+shift,until:c.reconnect.until+shift};
-    if(s.phase==='ANSWER'&&c.saucer){const players=s.players.map(p=>({name:p.name,missing:p.status==='MISSING'}));a.saucer=NetworkSaucer.restore(room,a.revision,players,nowMono,c.saucer);if(c.spirit&&!core.hasActiveManipulator()){a.spirit=SpiritDriver.restore(c.spirit,players,nowMono,Math.random,a.saucer.deck);a.spiritSaucer=a.saucer;}}
+    const x=c.spontaneousState;
+    if(x!==undefined){
+      const validWords=(words:unknown):words is string[]=>Array.isArray(words)&&words.length<=8&&words.every(w=>typeof w==='string'&&w.length>0&&w.length<=256&&w!=='...');
+      if(typeof x.enabled!=='boolean'||typeof x.used!=='boolean'||x.due!==undefined&&(!nonneg(x.due)||x.used)||!Array.isArray(x.history)||x.history.length>c.core.rules!.maxRounds*ids.length||x.history.some((h,i)=>!h||!nonneg(h.id)||h.id>c.revision||i>0&&(h.id<=x.history[i-1].id||h.after<x.history[i-1].after)||!nonneg(h.after)||h.after>s.history.length||!nonneg(h.round)||h.round<1||h.round>s.round||!Array.isArray(h.answer)||h.answer.at(-1)!=='...'||!validWords(h.answer.slice(0,-1)))||x.active&&(!x.enabled||!x.used||x.due!==undefined||s.phase!=='QUESTION'||!nonneg(x.active.id)||x.active.id>c.revision||x.active.id<=(x.history.at(-1)?.id??-1)||!nonneg(x.active.until)||x.active.until>c.capturedAt+SPONTANEOUS_MS||typeof x.active.stopped!=='boolean'||!validWords(x.active.words)))throw Error('Invalid spontaneous speech checkpoint');
+      a.spontaneousEnabled=x.enabled;a.spontaneousUsed=x.used;a.spontaneousDue=x.due===undefined?undefined:x.due+shift;a.spontaneous=x.active;a.spontaneousHistory=x.history;
+      // Real-time deadline: do not grant extra speaking time after a host handoff.
+      if(a.spontaneous&&nowWall>=a.spontaneous.until)a.endSpontaneous();
+    }
+    if((s.phase==='ANSWER'||a.spontaneous)&&c.saucer){const players=s.players.map(p=>({name:p.name,missing:p.status==='MISSING'}));a.saucer=NetworkSaucer.restore(room,a.revision,players,nowMono,c.saucer);if(c.spirit&&!core.hasActiveManipulator()){a.spirit=SpiritDriver.restore(c.spirit,players,nowMono,Math.random,a.saucer.deck);a.spiritSaucer=a.saucer;}}
     return a;
   }
-  view(id:string){const peer=viewForAuthenticatedPeer(this.core,id);const profile=this.profile;const disclose=peer.publicState.phase==='RESULT'||peer.privateState?.faction==='MANIPULATOR';return {kind:'game-view' as const,room:this.room,revision:this.revision,...peer,spiritClues:profile?publicSpiritProfile(profile):undefined,spiritDiscoveries:profile?discoveredView(profile,this.discovered):undefined,spiritBriefing:profile&&disclose?structuredClone(profile):undefined,phaseRevision:this.phaseRevision,hostTime:Date.now(),departure:this.departure,reconnect:this.reconnect?{...this.reconnect,ids:[...this.reconnect.ids]}:undefined,briefingUntil:this.briefingUntil,vote:{submitted:this.ballots.has(id),count:this.ballots.size}};}
+  view(id:string){const peer=viewForAuthenticatedPeer(this.core,id);const profile=this.profile;const disclose=peer.publicState.phase==='RESULT'||peer.privateState?.faction==='MANIPULATOR';return {kind:'game-view' as const,room:this.room,revision:this.revision,...peer,...(this.spontaneousEnabled?{spontaneous:this.spontaneous?structuredClone(this.spontaneous):undefined,spontaneousHistory:structuredClone(this.spontaneousHistory)}:{}),spiritClues:profile?publicSpiritProfile(profile):undefined,spiritDiscoveries:profile?discoveredView(profile,this.discovered):undefined,spiritBriefing:profile&&disclose?structuredClone(profile):undefined,phaseRevision:this.phaseRevision,hostTime:Date.now(),departure:this.departure,reconnect:this.reconnect?{...this.reconnect,ids:[...this.reconnect.ids]}:undefined,briefingUntil:this.briefingUntil,vote:{submitted:this.ballots.has(id),count:this.ballots.size}};}
   receive(id:string,raw:unknown){
-    if(this.paused||this.departed.has(id)||!this.ids.has(id)||typeof raw!=='string'||raw.length>2048)throw Error('Invalid command');
+    if(this.paused||this.spontaneous||this.departed.has(id)||!this.ids.has(id)||typeof raw!=='string'||raw.length>2048)throw Error('Invalid command');
     const p=JSON.parse(raw);const before=this.core.publicView().phase;
     if(!p||p.kind!=='game-command'||p.room!==this.room||'playerId' in p||!Number.isSafeInteger(p.revision))throw Error('Invalid command');
     const scoped=(p.action==='ready'||p.action==='vote')&&p.phaseRevision===this.phaseRevision&&p.phase===before&&p.revision>=this.phaseRevision&&p.revision<=this.revision;
@@ -115,19 +145,19 @@ export class RoomAuthority {
     else if(p.action==='vote')this.cast(id,p.choices,p.ritual);
     else throw Error('Unsupported command');
     this.revision++;this.transition(before);
-    if(p.action==='question'){this.saucer=undefined;this.lastPageChange=this.pageHoldUntil=-Infinity;}
+    if(p.action==='question'){this.spontaneousUsed=false;this.spontaneousDue=undefined;this.saucer=undefined;this.lastPageChange=this.pageHoldUntil=-Infinity;}
   }
-  private ensureSaucer(now:number){if(this.core.phase!=='ANSWER'){this.saucer=undefined;this.spirit=undefined;this.spiritSaucer=undefined;return;}if(this.saucer)return this.saucer;const s=this.core.publicView();return this.saucer=new NetworkSaucer(this.room,this.revision,s.players.map(p=>({name:p.name,missing:p.status==='MISSING'})),now,this.profile?makePublicDeck(s.currentQuestion??'',publicSpiritProfile(this.profile).traits,`${this.room}:${s.round}:${s.history.length}`,this.profile.clue):undefined);}
-  saucerInput(id:string,p:unknown,now:number){if(this.paused||this.departed.has(id)||!this.ids.has(id)||!validInput(p)||!this.core.canManipulate(id))return;this.ensureSaucer(now)?.input(id,p,now);}
+  private ensureSaucer(now:number){if(this.core.phase!=='ANSWER'&&!this.spontaneous){this.saucer=undefined;this.spirit=undefined;this.spiritSaucer=undefined;return;}if(this.saucer)return this.saucer;const s=this.core.publicView();return this.saucer=new NetworkSaucer(this.room,this.revision,s.players.map(p=>({name:p.name,missing:p.status==='MISSING'})),now,this.profile?makePublicDeck(this.spontaneous?'':s.currentQuestion??'',publicSpiritProfile(this.profile).traits,`${this.room}:${s.round}:${s.history.length}${this.spontaneous?':speech:'+this.spontaneous.id:''}`,this.profile.clue):undefined);}
+  saucerInput(id:string,p:unknown,now:number){if(this.paused||this.departed.has(id)||!this.ids.has(id)||!validInput(p)||!this.canMove(id))return;this.ensureSaucer(now)?.input(id,p,now);}
   stepSaucer(now:number){
-    if(this.paused)return;const saucer=this.ensureSaucer(now);if(!saucer)return;
+    if(this.paused||this.spontaneous?.stopped)return;const saucer=this.ensureSaucer(now);if(!saucer)return;
     const autonomous=!this.core.hasActiveManipulator(),beforeLayout=saucer.layoutRevision;
-    if(autonomous){if(this.spiritSaucer!==saucer){const state=this.core.publicView(),relationship=spiritRelationship(state.history,state.questionerId,state.currentQuestion??'');this.spiritSaucer=saucer;this.spirit=new SpiritDriver(state.currentQuestion??'',state.players.map(p=>({name:p.name,missing:p.status==='MISSING'})),this.spiritStyle,now,Math.random,state.answer.length>0,this.profile&&saucer.deck?planDialogue(state.currentQuestion??'',this.profile,saucer.deck,state.history,state.questionerId,this.core.spiritRage,state.players):undefined,spiritTemper(relationship.trust,relationship.hostility,this.core.spiritRage));}if(now>=this.pageHoldUntil)this.spirit!.drive(saucer,now);}else{this.spirit=undefined;this.spiritSaucer=undefined;}
-    const {frame,confirmed}=saucer.step(now,id=>this.core.canManipulate(id));let changed=saucer.layoutRevision!==beforeLayout,finished=false;
-    if(confirmed&&(!autonomous||this.spirit!.confirm(confirmed))){const word=confirmed.text;if(confirmed.id.startsWith('control-')){const bank=navigationBank(saucer.bank,confirmed);if(bank!==undefined){if(saucer.switchBank(bank)){changed=true;this.spirit?.resetTarget();}}else if(word==='續言')saucer.nextBank();else if(word==='重述'){this.core.undoWord();changed=true;}else if(word==='止語'){this.finishTestAnswer();changed=true;finished=true;}}else{this.core.appendConfirmedWord(word,confirmed.id.startsWith('player-'));changed=true;}}
+    if(autonomous){if(this.spiritSaucer!==saucer){const state=this.core.publicView(),relationship=spiritRelationship(state.history,state.questionerId,state.currentQuestion??'');this.spiritSaucer=saucer;this.spirit=new SpiritDriver(state.currentQuestion??'',state.players.map(p=>({name:p.name,missing:p.status==='MISSING'})),this.spiritStyle,now,Math.random,state.answer.length>0,this.spontaneous&&saucer.deck?planSpontaneous(saucer.deck,this.spontaneousRandom):this.profile&&saucer.deck?planDialogue(state.currentQuestion??'',this.profile,saucer.deck,state.history,state.questionerId,this.core.spiritRage,state.players):undefined,spiritTemper(relationship.trust,relationship.hostility,this.core.spiritRage));}if(now>=this.pageHoldUntil)this.spirit!.drive(saucer,now);}else{this.spirit=undefined;this.spiritSaucer=undefined;}
+    const {frame,confirmed}=saucer.step(now,id=>this.canMove(id));let changed=saucer.layoutRevision!==beforeLayout,finished=false;
+    if(confirmed&&(!autonomous||this.spirit!.confirm(confirmed))){const word=confirmed.text;if(confirmed.id.startsWith('control-')){const bank=navigationBank(saucer.bank,confirmed);if(bank!==undefined){if(saucer.switchBank(bank)){changed=true;this.spirit?.resetTarget();}}else if(word==='續言')saucer.nextBank();else if(word==='重述'){if(this.spontaneous)this.spontaneous.words.pop();else this.core.undoWord();changed=true;}else if(word==='止語'){if(this.spontaneous){this.spontaneous.stopped=true;saucer.resumeAfterPause(this.revision+1);changed=true;}else{this.finishTestAnswer();changed=true;finished=true;}}}else{if(this.spontaneous){if(this.spontaneous.words.length<8)this.spontaneous.words.push(word);}else this.core.appendConfirmedWord(word,confirmed.id.startsWith('player-'));changed=true;}}
     if(changed&&!finished)this.revision++;return {frame:saucer.layoutRevision!==beforeLayout?{...frame,bank:saucer.bank,layoutRevision:saucer.layoutRevision,position:{...saucer.position},target:null,elapsed:0,locked:false}:{...frame,bank:saucer.bank},changed};
   }
-  finishTestAnswer(){if(this.paused)throw Error('Ritual paused');const before=this.core.publicView().phase;this.core.finishAnswer(Date.now());const record=this.core.publicView().history.at(-1);if(this.profile&&record){const found=discoverClue(this.profile,record.question,record.answer);if(found)this.discovered.add(found.key);}this.saucer=undefined;this.revision++;this.transition(before);}
-  tick(now:number){if(this.reconnect)return false;if(this.departure)return this.finishDeparture(now);if(this.briefingUntil){if(now<this.briefingUntil)return false;this.briefingUntil=0;this.revision++;this.phaseRevision=this.revision;return true;}const before=this.core.publicView().phase;this.core.tick(now);if(before!==this.core.publicView().phase){this.revision++;this.transition(before);return true;}return false;}
-  abort(){if(this.core.publicView().phase!=='RESULT'){this.departure=undefined;this.reconnect=undefined;this.briefingUntil=0;const before=this.core.publicView().phase;this.core.abort();this.revision++;this.transition(before);}}
+  finishTestAnswer(){if(this.paused||this.spontaneous)throw Error('Ritual paused');const before=this.core.publicView().phase;this.core.finishAnswer(Date.now());const record=this.core.publicView().history.at(-1);if(this.profile&&record){const found=discoverClue(this.profile,record.question,record.answer);if(found)this.discovered.add(found.key);}this.saucer=undefined;this.revision++;this.transition(before);}
+  tick(now:number){if(this.tickSpontaneous(now))return true;if(this.reconnect)return false;if(this.departure)return this.finishDeparture(now);if(this.briefingUntil){if(now<this.briefingUntil)return false;this.briefingUntil=0;this.revision++;this.phaseRevision=this.revision;return true;}const before=this.core.publicView().phase;this.core.tick(now);if(before!==this.core.publicView().phase){this.revision++;this.transition(before);return true;}return false;}
+  abort(){if(this.core.publicView().phase!=='RESULT'){this.endSpontaneous();this.departure=undefined;this.reconnect=undefined;this.briefingUntil=0;const before=this.core.publicView().phase;this.core.abort();this.revision++;this.transition(before);}}
 }

@@ -40,7 +40,7 @@ for(const w of COLOR_POOL)reserve(7,w);
 // Response vocabulary is guaranteed for both humans and the system in all modes.
 for(const [cat,words] of [[15,'都好看 各有特色 看不見 不比較 願意聊 不想聊 都可以 你們都好 好有趣 還好 開玩笑 沒關係 不介意 不知道'],[16,'你猜 不想回答 無可奉告 不關我事 問別的 不便回答 沒有偏好 不好說 別鬧 不要比較'],[3,'信任 不信任 喜歡 不喜歡 好奇 開心 平靜 害怕 生氣']] as const)for(const w of words.split(' '))reserve(cat,w);
 
-for(const [cat,words] of [[0,'請說清楚 再問一次 姓名 年齡 死因 職業 之前說 你問過 知道 不知道 不願說 不敢說 不想說 記不清 記得 忘了 有 沒有 好 還沒 願意 不願 不是 不確定'],[15,'謝謝 對不起 你好 放心 別怕 夠了 不必'],[16,'幫我 無可奉告 說慢一點 問清楚些 一次一題 我不清楚 不關我事'],[3,'憤怒 害怕 思念 孤單 平靜'],[4,'找回 交還 失足 落水 出海 返鄉 工作 受傷'],[10,'意外 疾病 往事 約定 回憶 紀念 離世'],[2,'家人 親人 朋友'] ] as const)for(const w of words.split(' '))reserve(cat,w);
+for(const [cat,words] of [[0,'別回頭 看身後 我還在等 有人在看 不要相信 門外有人 我記得 秘密 還沒結束 誰知道 有人來了 別出聲 等等我 請說清楚 再問一次 姓名 年齡 死因 職業 之前說 你問過 知道 不知道 不願說 不敢說 不想說 記不清 記得 忘了 有 沒有 好 還沒 願意 不願 不是 不確定'],[15,'謝謝 對不起 你好 放心 別怕 夠了 不必'],[16,'幫我 無可奉告 說慢一點 問清楚些 一次一題 我不清楚 不關我事'],[3,'憤怒 害怕 思念 孤單 平靜'],[4,'找回 交還 失足 落水 出海 返鄉 工作 受傷'],[10,'意外 疾病 往事 約定 回憶 紀念 離世'],[2,'家人 親人 朋友'] ] as const)for(const w of words.split(' '))reserve(cat,w);
 for(const p of PERSONAS){add(7,p.traits.split('、')[0]);reserve(7,p.name);for(const w of p.words)reserve(3,w);}
 const publicNames=new Set(PROFILE_NAME_POOL);sets[14]=new Set([...publicNames,...sets[14]]);for(const name of publicNames)for(const char of name)reserve(14,char);
 for(const words of WORD_BANKS)for(const word of words){const i=sets.findIndex(s=>s.has(word));reserve(i<0?16:i,word);}
@@ -48,11 +48,11 @@ export const CATEGORY_WORDS:readonly (readonly string[])[]=sets.map(s=>Object.fr
 export const CATEGORY_BANK_BASE=100;
 export const CATEGORY_MAX_PAGES=3;
 export const CATEGORY_MAX_CELLS=48;
-export type PublicDeck={version:4;seed:number;persona:number;story:number;focus:readonly string[]};
-export function validDeck(p:unknown):p is PublicDeck{const d=p as PublicDeck;return !!d&&d.version===4&&Number.isInteger(d.seed)&&d.seed>=0&&d.seed<=0xffffffff&&Number.isInteger(d.persona)&&d.persona>=0&&d.persona<PERSONA_GROUPS.length&&Number.isInteger(d.story)&&d.story>=0&&d.story<STORY_HINTS.length&&Array.isArray(d.focus)&&d.focus.length<=8&&d.focus.every(w=>typeof w==='string'&&allowed(w));}
+export type PublicDeck={version:5;seed:number;persona:number;story:number;focus:readonly string[]};
+export function validDeck(p:unknown):p is PublicDeck{const d=p as PublicDeck;return !!d&&d.version===5&&Number.isInteger(d.seed)&&d.seed>=0&&d.seed<=0xffffffff&&Number.isInteger(d.persona)&&d.persona>=0&&d.persona<PERSONA_GROUPS.length&&Number.isInteger(d.story)&&d.story>=0&&d.story<STORY_HINTS.length&&Array.isArray(d.focus)&&d.focus.length<=8&&d.focus.every(w=>typeof w==='string'&&allowed(w));}
 export function hashText(s:string){let h=2166136261;for(const c of s){h=Math.imul(h^c.charCodeAt(0),16777619);}h=Math.imul(h^(h>>>16),0x85ebca6b);h=Math.imul(h^(h>>>13),0xc2b2ae35);return (h^(h>>>16))>>>0;}
 /** All inputs are public. Weight broad public clue/personality groups, not secret facts. */
-export function makePublicDeck(question:string,traits:string,turnKey:string,clue:string=''):PublicDeck{const persona=personaGroup(traits),story=Math.max(0,STORY_HINTS.findIndex(x=>x===clue));const q=question.normalize('NFKC');const focus=[...new Set(CATEGORY_WORDS.flat().filter(w=>w.length>=2&&q.includes(w)))].sort((a,b)=>b.length-a.length||(a<b?-1:a>b?1:0)).slice(0,8);return {version:4,seed:hashText(turnKey+'|'+q+'|'+persona+'|'+story),persona,story,focus};}
+export function makePublicDeck(question:string,traits:string,turnKey:string,clue:string=''):PublicDeck{const persona=personaGroup(traits),story=Math.max(0,STORY_HINTS.findIndex(x=>x===clue));const q=question.normalize('NFKC');const focus=[...new Set(CATEGORY_WORDS.flat().filter(w=>w.length>=2&&q.includes(w)))].sort((a,b)=>b.length-a.length||(a<b?-1:a>b?1:0)).slice(0,8);return {version:5,seed:hashText(turnKey+'|'+q+'|'+persona+'|'+story),persona,story,focus};}
 export function visibleWordCount(cat:number){const n=CATEGORY_WORDS[cat]?.length??0;return Math.min(n,CATEGORY_MAX_CELLS*CATEGORY_MAX_PAGES,Math.max(essential[cat]?.size??0,Math.ceil(n*.82)));}
 export function pageCount(cat:number){return visibleWordCount(cat)>0?Math.min(3,Math.ceil(visibleWordCount(cat)/CATEGORY_MAX_CELLS)):0;}
 export function categoryBank(cat:number,page:number){return CATEGORY_BANK_BASE+cat*3+page;}

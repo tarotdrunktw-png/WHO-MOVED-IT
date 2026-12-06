@@ -129,3 +129,6 @@ body:has(.ritual-screen){overflow:hidden}#app:has(.ritual-screen){visibility:hid
 .horror-ambient[data-effect="cold"]{background:#1c2a32;border-color:#718c99;}
 .horror-ambient[data-effect="candle"]{background:#35271b;box-shadow:inset 0 0 16px #8c552b;}
 @media(prefers-reduced-motion:no-preference){.horror-ambient[data-effect="candle"] .horror-status{animation:wmi-ambient-in 1.2s ease-out;}@keyframes wmi-ambient-in{from{opacity:.35}to{opacity:1}}}
+
+/* Phase19 HF03: a non-modal, stationary alert; never covers the board or traps focus. */
+.ritual-screen .spontaneous-notice{box-sizing:border-box;width:min(100%,860px);margin:0;padding:9px 12px;background:#442421;border:1px solid #b07960;border-radius:6px;color:#f2d6b6;font-weight:600;line-height:1.4;overflow-wrap:anywhere;text-align:center;pointer-events:none}

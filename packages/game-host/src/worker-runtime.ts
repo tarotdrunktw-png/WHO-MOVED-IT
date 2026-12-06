@@ -48,7 +48,7 @@ export class AuthorityRuntime {
  private fatal(error:unknown){this.stopped=true;this.latest=undefined;this.pending=undefined;this.queue=[];this.emit({kind:'fatal',reason:String(error).slice(0,240)});}
  receive(p:AuthorityRequest){
   if(this.stopped)return;
-  if(p.kind==='commit-ack'){if(this.pending?.serial!==p.serial)return;const pending=this.pending;this.pending=undefined;if(!p.ok){this.fatal('雲端備援未確認，已停止權威運算');return;}if(this.pendingChat){this.emit({kind:'chat',...this.pendingChat});this.pendingChat=undefined;}const a=this.authority!;this.emit({kind:'views',views:this.ids.map(id=>a.view(id)),paused:a.paused,initial:pending.initial,heartbeat:false});while(!this.pending&&!this.stopped&&this.queue.length)this.receive(this.queue.shift()!);return;}
+  if(p.kind==='commit-ack'){if(this.pending?.serial!==p.serial)return;const pending=this.pending;this.pending=undefined;if(!p.ok){this.fatal('雲端備援未確認，已停止權威運算');return;}if(this.pendingChat){this.emit({kind:'chat',...this.pendingChat});this.pendingChat=undefined;}const a=this.authority!;if(a.interrupting&&a.tick(this.clock.wall())){this.latest=undefined;this.report(pending.initial);return;}this.emit({kind:'views',views:this.ids.map(id=>a.view(id)),paused:a.paused,initial:pending.initial,heartbeat:false});while(!this.pending&&!this.stopped&&this.queue.length)this.receive(this.queue.shift()!);return;}
   if(p.kind==='checkpoint'){if(Number.isSafeInteger(p.request))this.emit({kind:'checkpoint',request:p.request,snapshot:this.pending?undefined:this.checkpoint()});return;}
   if(p.kind==='ack'){if(this.inFlight===p.serial){this.inFlight=undefined;this.sendFrame();}return;}
   if(this.pending){if(p.kind==='input')return;if(this.queue.length>=64){this.fatal('等待雲端備援期間指令佇列已滿');return;}this.queue.push(p);return;}
@@ -60,7 +60,7 @@ export class AuthorityRuntime {
     if(this.authority)throw Error('Worker already started');
     this.testControls=p.testControls===true;this.hostId=p.hostId;this.ids=p.members.map(m=>m.id);this.durable=p.durable===true;this.history=Array.isArray(p.chatHistory)?structuredClone(p.chatHistory.slice(-100)):[];
     this.authority=new RoomAuthority(p.room,p.hostId,p.members,p.rules,undefined,p.briefingMs);
-    this.authority.revision=p.revision;
+    this.authority.revision=p.revision;if(!this.testControls)this.authority.enableSpontaneous();
     const now=this.clock.mono();this.nextTick=now;this.nextHeartbeat=now+1000;
     this.report(true);
    }catch(e){this.fatal(e);}return;
@@ -100,7 +100,7 @@ export class AuthorityRuntime {
   const a=this.authority;if(!a||this.stopped||this.pending)return;
   try{
    const now=this.clock.mono();
-   if(now>=this.nextTick){this.nextTick=now+250;if(a.tick(this.clock.wall())){this.latest=undefined;this.report();if(this.pending)return;}}
+   if(now>=this.nextTick||a.interrupting){this.nextTick=now+250;if(a.tick(this.clock.wall())){this.latest=undefined;this.report();if(this.pending)return;}}
    const result=a.stepSaucer(now);
    if(result){
     // At most one frame in the message queue and one replaceable pending frame.
