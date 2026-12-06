@@ -12,15 +12,26 @@ export function spiritProfileBriefing(v:AuthorityView){
 function appendFields(parent:HTMLElement,fields:readonly (readonly [string,unknown] | readonly unknown[])[]){
  const dl=document.createElement('dl');for(const [label,value] of fields){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=String(label);dd.textContent=typeof value==='string'?value:'—';dl.append(dt,dd);}parent.append(dl);
 }
-export function mountSpiritProfile(parent:HTMLElement){
- const root=document.createElement('details');root.className='spirit-profile';root.hidden=true;
- const summary=document.createElement('summary');summary.textContent='靈體調查檔案';root.append(summary);
- const body=document.createElement('div');body.className='spirit-profile-body';root.append(body);parent.append(root);
- let signature='';
- return {update(v?:AuthorityView){const c=v?.spiritClues;const full=v?.spiritBriefing;root.hidden=!c||!v||v.publicState.phase==='RESULT';if(root.hidden){signature='';body.replaceChildren();root.open=false;return;}
- const discoveries=v?.spiritDiscoveries??[];summary.textContent=`靈體調查檔案 · ${discoveries.length}/${CLUE_FIELDS.length}`;const key=JSON.stringify([c,full,v?.privateState?.faction,discoveries]);if(signature===key)return;const first=!signature;signature=key;body.replaceChildren();if(first)root.open=true;
- const intro=document.createElement('p');intro.textContent='公開線索 · 所有人相同。可依線索提問，注意回答是否符合人物設定。';body.append(intro);appendFields(body,[['推定性別',c!.gender],['推定年齡',c!.ageBand],['年代',c!.era],['性格線索',c!.traits],['語氣',c!.voice],['生前線索',c!.clue]]);
- const progress=document.createElement('section');progress.className='spirit-discoveries';const title=document.createElement('h4');title.textContent=`已解鎖線索 ${discoveries.length}/${CLUE_FIELDS.length}`;const bar=document.createElement('progress');bar.max=CLUE_FIELDS.length;bar.value=discoveries.length;bar.setAttribute('aria-label','靈體線索解鎖進度');const help=document.createElement('p');help.textContent='提出明確的開放問題，碟仙正式回答且符合人物資料後，線索會公開解鎖。猜測式是非題、矛盾答案或未完成回答不算。';progress.append(title,bar,help);const known=new Map(discoveries.map(d=>[d.key,d.value]));appendFields(progress,CLUE_FIELDS.map(([key,label])=>[label,known.get(key)??'尚未解鎖']));body.append(progress);
- const privateInfo=spiritProfileBriefing(v!);if(privateInfo){const d=document.createElement('details');const s=document.createElement('summary');s.textContent='我的秘密扮演資料';d.append(s,privateInfo);body.append(d);}
- }};
+/** One local modal per mounted game; never occupies the Q&A panel's layout. */
+export function mountSpiritProfile(parent:HTMLElement,dialogHost:HTMLElement=parent){
+ const button=document.createElement('button');button.type='button';button.className='spirit-profile-open';button.textContent='查看靈體資訊';button.hidden=true;button.setAttribute('aria-haspopup','dialog');parent.append(button);
+ const root=document.createElement('dialog');root.className='spirit-profile spirit-profile-dialog';root.setAttribute('aria-label','靈體調查檔案');
+ const header=document.createElement('header');header.className='spirit-profile-header';const title=document.createElement('h2');title.textContent='靈體調查檔案';const close=document.createElement('button');close.type='button';close.textContent='關閉';close.className='spirit-profile-close';header.append(title,close);
+ const body=document.createElement('div');body.className='spirit-profile-body';root.append(header,body);dialogHost.append(root);
+ let signature='',shown=false,available=false;
+ const open=()=>{if(available&&!root.open){root.showModal();shown=true;close.focus();}};
+ button.onclick=open;close.onclick=()=>{if(root.open)root.close();};
+ root.addEventListener('close',()=>{if(available&&!button.hidden)button.focus();});
+ function reset(){available=false;button.hidden=true;if(root.open)root.close();signature='';shown=false;body.replaceChildren();}
+ return {update(v?:AuthorityView){const c=v?.spiritClues;const full=v?.spiritBriefing;if(!c||!v||v.publicState.phase==='RESULT'){reset();return;}
+ available=true;button.hidden=false;const discoveries=v.spiritDiscoveries??[];button.textContent=`查看靈體資訊 · ${discoveries.length}/${CLUE_FIELDS.length}`;
+ const key=JSON.stringify([c,full,v.privateState?.faction,discoveries]);if(signature!==key){signature=key;const scroll=body.scrollTop;body.replaceChildren();
+ const intro=document.createElement('p');intro.textContent='公開線索 · 所有人相同。可依線索提問，注意回答是否符合人物設定。';body.append(intro);appendFields(body,[['推定性別',c.gender],['推定年齡',c.ageBand],['年代',c.era],['性格線索',c.traits],['語氣',c.voice],['生前線索',c.clue]]);
+ const progress=document.createElement('section');progress.className='spirit-discoveries';const heading=document.createElement('h4');heading.textContent=`已解鎖線索 ${discoveries.length}/${CLUE_FIELDS.length}`;const bar=document.createElement('progress');bar.max=CLUE_FIELDS.length;bar.value=discoveries.length;bar.setAttribute('aria-label','靈體線索解鎖進度');const help=document.createElement('p');help.textContent='提出明確的開放問題，碟仙正式回答且符合人物資料後，線索會公開解鎖。猜測式是非題、矛盾答案或未完成回答不算。';progress.append(heading,bar,help);const known=new Map(discoveries.map(d=>[d.key,d.value]));appendFields(progress,CLUE_FIELDS.map(([key,label])=>[label,known.get(key)??'尚未解鎖']));body.append(progress);
+ const privateInfo=spiritProfileBriefing(v);if(privateInfo)body.append(privateInfo);body.scrollTop=scroll;
+ }
+ // Wait for the existing secret-role briefing; only auto-open once per match.
+ // A reconnect or later state update must not repeatedly interrupt the player.
+ if(!shown&&!v.briefingUntil&&!v.reconnect&&!v.departure){open();}
+ },dispose(){reset();root.remove();button.remove();}};
 }

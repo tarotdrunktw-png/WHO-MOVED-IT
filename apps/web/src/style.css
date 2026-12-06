@@ -93,3 +93,29 @@ body:has(.ritual-screen){overflow:hidden}#app:has(.ritual-screen){visibility:hid
 .category-board-nav {width:100%;}
 .category-board-pan {display:flex;gap:.25rem;} .category-board-pan[hidden]{display:none!important;} .category-board-pan button{min-width:40px;min-height:40px;padding:4px 9px;}
 .category-board-zoom {width:100%!important;max-height:80dvh;}
+
+/* Phase 18 HF04: Q&A remains visible; case file has independent native modal. */
+.ritual-screen .ritual-sidebar{min-width:0;grid-template-rows:minmax(300px,1.35fr) minmax(180px,.65fr);height:calc(100dvh - 48px)}
+.ritual-screen .qa-panel{min-height:300px;min-width:0;gap:8px;padding:12px;overflow:visible}
+.ritual-screen .qa-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;flex:none}
+.ritual-screen .qa-header h3{margin:0;font-size:16px}
+.spirit-profile-open{font-size:13px;padding:8px 10px;min-height:36px;white-space:normal}
+.ritual-screen .qa-panel .question-panel{order:0;flex:none;display:grid;gap:6px;margin:0;padding:4px 0;min-width:0}
+.ritual-screen .qa-panel .question-panel p{margin:0;font-size:13px;overflow-wrap:anywhere}
+.ritual-screen .qa-panel .question-panel input{min-width:0}
+.ritual-screen .qa-log{flex:1 1 auto;min-height:100px;overflow:auto;overscroll-behavior:contain}
+.ritual-screen .chat-panel{min-height:180px;padding:12px;min-width:0}
+.ritual-screen .chat-panel h3{margin:0}
+.ritual-screen .message-log{min-height:48px}
+.ritual-waiting .ritual-sidebar{grid-template-rows:minmax(0,1.2fr) minmax(180px,1fr)}
+.spirit-profile-dialog{visibility:visible;position:fixed;inset:0;margin:auto;width:min(92vw,720px);max-width:calc(100vw - 24px);max-height:88dvh;padding:0;overflow:hidden;color:#e8d1ac;background:#211916;border:1px solid #a78155;border-radius:10px;box-shadow:0 14px 70px #000b;z-index:9999}
+.spirit-profile-dialog:not([open]){display:none}
+.spirit-profile-dialog[open]{display:flex;flex-direction:column}
+.spirit-profile-dialog::backdrop{background:#080604d9}
+.spirit-profile-dialog .spirit-profile-header{display:flex;flex:none;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid #806345}
+.spirit-profile-dialog h2{font-size:clamp(18px,4vw,25px);margin:0}
+.spirit-profile-dialog .spirit-profile-close{min-height:44px;padding:8px 16px;white-space:nowrap}
+.spirit-profile-dialog .spirit-profile-body{max-height:none;min-height:0;overflow:auto;padding:12px 16px;overscroll-behavior:contain}
+.spirit-profile-dialog .spirit-profile-full{margin-top:12px}
+@media(max-width:980px){.ritual-screen .ritual-sidebar{height:auto;grid-template-rows:auto auto}.ritual-screen .qa-panel{min-height:300px}.ritual-screen .qa-log{min-height:150px;max-height:40dvh}.ritual-screen .message-log{min-height:100px;max-height:30dvh}.ritual-waiting .ritual-sidebar{grid-template-rows:auto auto}}
+@media(pointer:coarse){.spirit-profile-open{min-height:44px}}

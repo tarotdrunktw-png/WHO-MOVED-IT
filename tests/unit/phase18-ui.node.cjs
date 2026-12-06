@@ -16,3 +16,22 @@ const first=drawn.slice();drawn=[];tab.children.find(x=>x.textContent==='物件'
 // Real multiplayer board component, fed a frame from the actual authority.
 const {mountNetworkBoard}=load('apps/web/src/network-board.js');const {RoomAuthority}=load('packages/game-host/src/authority.js');
 const roster=Array.from({length:4},(_,i)=>({id:'p'+i,name:'玩家'+i}));const a=new RoomAuthority('room','p0',roster,{mode:'CLASSIC',manipulatorWeights:[0,1],maxRounds:2,sacrificeProbability:.5},()=>.1);const panel=new El();let requested;const board=mountNetworkBoard(panel,()=> 'room',()=>{},false,()=>[],bank=>{requested=bank;});board.waiting(roster,4);const preview=panel.find(x=>x.className==='category-board-nav');assert(!preview.hidden);preview.find(x=>x.textContent==='物件').onclick();assert.equal(requested,undefined);assert(preview.find(x=>x.className==='category-board-title').textContent.startsWith('預覽 · 物件'));let v=a.view('p0');board.update(v.publicState,true);const command={kind:'game-command',room:'room',revision:v.revision,action:'question',text:'你最重要的物品是什麼？'};a.receive('p0',JSON.stringify(command));v=a.view('p0');board.update(v.publicState,true);const f=a.stepSaucer(0).frame;board.snapshot(f);const mainNav=panel.find(x=>x.className==='category-board-nav');assert(!mainNav.hidden);const mainTabs=mainNav.find(x=>x.className==='category-board-tabs');assert.equal(mainTabs.children.length,17);mainTabs.children.find(x=>x.textContent==='物件').onclick();assert(Number.isInteger(requested));a.receive('p0',JSON.stringify({kind:'game-command',room:'room',revision:a.revision,action:'board-page',bank:requested}));const updated=a.stepSaucer(16).frame;board.snapshot(updated);assert.equal(updated.bank,requested);assert(mainNav.find(x=>x.className==='category-board-title').textContent.startsWith('物件'));board.dispose();console.log('PASS multiplayer UI mount: authoritative deck frame, 17 tabs and page command (DOM/canvas stub)');
+
+// HF04: actual authority views drive the native dialog's local lifecycle.
+// DOM stub intentionally models showModal/close, but does not measure CSS layout.
+El.prototype.showModal=function(){assert(!this.open);this.open=true;this.opens=(this.opens??0)+1;};
+El.prototype.close=function(){this.open=false;this.listeners?.close?.();};
+El.prototype.focus=function(){this.focused=true;};
+El.prototype.addEventListener=function(kind,fn){(this.listeners??={})[kind]=fn;};
+const {mountSpiritProfile}=load('apps/web/src/spirit-profile-ui.js');
+const all=roster.map(p=>a.view(p.id));const seeker=all.find(x=>x.privateState.faction==='SEEKER');const manip=all.find(x=>x.privateState.faction==='MANIPULATOR');assert(seeker&&manip);assert(!seeker.spiritBriefing);assert(manip.spiritBriefing);
+const header=new El(),modalHost=new El(),profile=mountSpiritProfile(header,modalHost);const launch=header.find(x=>x.className==='spirit-profile-open'),modal=modalHost.find(x=>x.tag==='dialog'),close=modal.find(x=>x.className==='spirit-profile-close');
+assert(launch.hidden);assert(!header.find(x=>x.tag==='dialog'));assert(modal);
+profile.update({...seeker,briefingUntil:1});assert(!modal.open);assert(!launch.hidden);
+profile.update({...seeker,briefingUntil:0});assert(modal.open);assert.equal(modal.opens,1);assert(!modal.find(x=>x.className==='spirit-profile-full'));
+close.onclick();assert(!modal.open);assert(launch.focused);profile.update({...seeker,briefingUntil:0,revision:seeker.revision+1});assert(!modal.open);assert.equal(modal.opens,1);
+const discovery={key:'name',label:'姓名',value:manip.spiritBriefing.name};const discovered={...seeker,briefingUntil:0,spiritDiscoveries:[discovery]};profile.update(discovered);assert(!modal.open);assert(launch.textContent.includes('1/12'));launch.onclick();assert(modal.open);assert(modal.find(x=>x.textContent===discovery.value));assert(!modal.find(x=>x.className==='spirit-profile-full'));
+profile.update({...manip,briefingUntil:0});assert(modal.open);assert(modal.find(x=>x.className==='spirit-profile-full'));close.onclick();assert(!modal.open);
+profile.update({...seeker,publicState:{...seeker.publicState,phase:'RESULT'}});assert(launch.hidden);assert(!modal.open);assert(!modal.find(x=>x.className==='spirit-profile-full'));
+profile.update({...seeker,briefingUntil:0});assert(modal.open);assert.equal(modal.opens,3);profile.dispose();assert(!modal.open);assert(launch.hidden);
+console.log('PASS HF04 profile dialog: initial open after briefing, close/reopen, live discoveries, private-data filtering, new match and disposal (DOM stub)');
