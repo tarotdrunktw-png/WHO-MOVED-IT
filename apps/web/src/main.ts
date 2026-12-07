@@ -1,4 +1,4 @@
-import {BETA_VERSION,mountBetaCenter} from './beta-release';
+import {mountBetaCenter,BETA_VERSION} from './beta-release';
 import {qaLog,installQACapture,mountQACenter} from './qa-center';
 import {mountArchive} from './player-archive';
 import {ART,artPath} from './art-paths';
@@ -25,7 +25,7 @@ function render(){
  qaLog.record('page');
  disposeGuide?.();disposeGuide=undefined;disposeDrag?.();disposeDrag=undefined;
  const header=`<header><div class="brand">WHO MOVED IT? <small> / 碟仙：誰在動？</small></div><button type="button" id="open-guide" class="quiet">遊玩說明／教學</button><button type="button" id="open-beta" class="quiet">RC 資訊／回報</button><button type="button" id="open-qa" class="quiet">測試診斷</button><button type="button" id="safe" class="quiet">安全模式 F8</button></header>`;
- const foot=`<footer>發布候選 ${BETA_VERSION} · RELEASE CANDIDATE 1 <span>多人通靈推理遊戲</span></footer>`;
+ const foot=`<footer>RC1-HF02 · ${BETA_VERSION}</footer>`;
  let body='';
  if(page==='home') body=`<section class="hero"><div class="art" aria-hidden="true"><img class="ritual-hero-art" src="${artPath(ART.hero)}" alt="" width="800" height="800"><div class="art-caption">THE RITUAL · 子夜請仙</div></div><div class="intro"><p class="eyebrow">A SOCIAL DEDUCTION RITUAL</p><h1>碟仙<span>誰在動？</span></h1><p class="tagline">所有人都說自己沒有動。<br>那麼，究竟是誰？</p><nav>${btn('建立房間','create')}${btn('加入房間','join')}${btn('單人練習','practice')}${btn('玩家紀錄與收藏','archive')}${btn('遊戲設定','settings')}${btn('玩法說明','help')}</nav><p class="muted ritual-meta"><span>4–6 人連線</span><span>秘密身分</span><span>心理推理</span></p></div></section>`;
  else {let title='';let content='';

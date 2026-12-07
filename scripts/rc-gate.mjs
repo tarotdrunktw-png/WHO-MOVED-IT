@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
-export const VERSION='1.0.0-rc.1';
+export const VERSION='1.0.0-rc.1.hf.2';
 export const MANIFEST='docs/RC1-MANIFEST.json';
 export const CASES=['players4','players5','players6','zero','one','two','privacy','skills','ritual','speech','horror','archive','resume','handoff','android','ios','desktop','soak','deploy','security-review','blocking-defects','balance-review'];
 export const TASKS=[['integrity','scripts/verify-phase18.mjs'],['typecheck','node_modules/typescript/bin/tsc','--noEmit'],['recovery','scripts/test-recovery.mjs'],['archive','scripts/test-phase22.mjs'],['performance','scripts/test-phase23.mjs'],['qa','scripts/test-phase24.mjs'],['beta','scripts/test-phase25.mjs'],['rc','--test','tests/unit/rc-gate.node.mjs'],['signaling','--test','tests/unit/shared-room.node.mjs','tests/unit/short-invite.node.mjs'],['cloudflare','--test','cloudflare/test.mjs'],['ui18','scripts/test-phase18-ui.mjs'],['ui19','scripts/test-phase19-ui.mjs'],['vitest','node_modules/vitest/vitest.mjs','run','--config','vitest.config.ts'],['build','node_modules/vite/bin/vite.js','build']];

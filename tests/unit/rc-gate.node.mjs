@@ -14,3 +14,14 @@ test('new room defaults to classic while keeping alternative modes and forwardin
  assert.match(main,/#zero-label'\)!\.hidden=mode!=='UNKNOWN'/);
  for(const file of ['room-ui.ts','room-ui-short.ts','room-ui-manual.ts'])assert.match(readFileSync(new URL('../../apps/web/src/'+file,import.meta.url),'utf8'),/options:RoomOptions=\{mode:'CLASSIC',zero:20\}/);
 });
+
+test('HF02 footer shows current release name and version and room diagnostic controls are not mounted',()=>{
+ const main=readFileSync(new URL('../../apps/web/src/main.ts',import.meta.url),'utf8');
+ const board=readFileSync(new URL('../../apps/web/src/network-board.ts',import.meta.url),'utf8');
+ assert.match(main,/<footer>RC1-HF02 · \$\{BETA_VERSION\}<\/footer>/);
+ assert.equal(VERSION,'1.0.0-rc.1.hf.2');
+ assert.match(readFileSync(new URL('../../apps/web/src/beta-release.ts',import.meta.url),'utf8'),/BETA_VERSION='1\.0\.0-rc\.1\.hf\.2'/);
+ assert.doesNotMatch(main,/RELEASE CANDIDATE 1/);
+ assert.doesNotMatch(board,/boardWrap\.append\([^)]*diag(?:Toggle|Box)/);
+ assert.match(board,/function reportDiagnostics/);
+});
