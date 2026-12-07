@@ -1,3 +1,4 @@
+import {qaLog,installQACapture,mountQACenter} from './qa-center';
 import {mountArchive} from './player-archive';
 import {ART,artPath} from './art-paths';
 import {setHorrorGlobal,subscribeHorror} from './horror-preferences';
@@ -20,9 +21,10 @@ let roomOptions={mode:'UNKNOWN',zero:20}; let roomName=''; let roomCapacity=6; l
 const esc=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 const btn=(label:string,to:string)=>`<button type="button" data-page="${to}">${label}<span aria-hidden="true">›</span></button>`;
 function render(){
+ qaLog.record('page');
  disposeGuide?.();disposeGuide=undefined;disposeDrag?.();disposeDrag=undefined;
- const header=`<header><div class="brand">WHO MOVED IT? <small> / 碟仙：誰在動？</small></div><button type="button" id="open-guide" class="quiet">遊玩說明／教學</button><button type="button" id="safe" class="quiet">安全模式 F8</button></header>`;
- const foot=`<footer>開發版本 0.1 · PHASE 23 · PERFORMANCE <span>多人通靈推理遊戲</span></footer>`;
+ const header=`<header><div class="brand">WHO MOVED IT? <small> / 碟仙：誰在動？</small></div><button type="button" id="open-guide" class="quiet">遊玩說明／教學</button><button type="button" id="open-qa" class="quiet">測試診斷</button><button type="button" id="safe" class="quiet">安全模式 F8</button></header>`;
+ const foot=`<footer>開發版本 0.1 · PHASE 24 · QUALITY ASSURANCE <span>多人通靈推理遊戲</span></footer>`;
  let body='';
  if(page==='home') body=`<section class="hero"><div class="art" aria-hidden="true"><img class="ritual-hero-art" src="${artPath(ART.hero)}" alt="" width="800" height="800"><div class="art-caption">THE RITUAL · 子夜請仙</div></div><div class="intro"><p class="eyebrow">A SOCIAL DEDUCTION RITUAL</p><h1>碟仙<span>誰在動？</span></h1><p class="tagline">所有人都說自己沒有動。<br>那麼，究竟是誰？</p><nav>${btn('建立房間','create')}${btn('加入房間','join')}${btn('單人練習','practice')}${btn('玩家紀錄與收藏','archive')}${btn('遊戲設定','settings')}${btn('玩法說明','help')}</nav><p class="muted ritual-meta"><span>4–6 人連線</span><span>秘密身分</span><span>心理推理</span></p></div></section>`;
  else {let title='';let content='';
@@ -37,8 +39,9 @@ function render(){
  if(page==='settings'){title='遊戲設定';content=`<form id="settings"><label>玩家名稱<input name="name" required value="${esc(settings.name)}"></label><label>恐怖程度<select name="horror">${['休閒','神秘','靈異','極恐'].map((s,i)=>`<option value="${i}" ${i===settings.horror?'selected':''}>${s}</option>`).join('')}</select></label><label>音效音量 <output id="vol">${settings.volume}%</output><input name="volume" type="range" min="0" max="100" value="${settings.volume}"></label><p class="hint">設定保存於本機；音效需在對局中點選啟用，環境音量、靈異音量及降低動態效果可於對局中調整。休閒等級關閉額外恐怖聲光。</p><button class="primary" type="submit">儲存設定</button></form><details class="turn-settings"><summary>進階連線設定（TURN）</summary><p class="hint">${hasTurnServer()?'本頁已設定 TURN。':'未設定 TURN。'} 使用服務商提供的短期憑證，不會存入本機儲存；重新整理後須重新設定。</p><form id="turn-form" autocomplete="off"><label>TURN URI<input name="url" placeholder="turns:relay.example.com:5349?transport=tcp"></label><label>帳號<input name="user" autocomplete="off"></label><label>短期憑證<input name="credential" type="password" autocomplete="off"></label><button type="submit">套用 TURN</button><button type="button" id="turn-clear">清除 TURN</button><p id="turn-status" role="status"></p></form></details>`;}
  if(page==='help'){title='遊玩說明';content='<p class="hint">從基本規則、秘密身分、實際拖曳到送仙儀式，逐章練習。</p><button type="button" id="guide-start" class="primary">開啟新手教學</button>'; }
  body=`<section class="subpage ${page==='drag'?'drag-page':''}"><button class="quiet back" data-page="home">← 返回主選單</button><p class="eyebrow">THE RITUAL / MENU</p><h2>${title}</h2>${content}</section>`; }
- app.innerHTML=header+`<div class="stage">${body}<p id="notice" role="status">${esc(notice)}</p></div>`+foot+'<dialog id="player-guide"></dialog>';
+ app.innerHTML=header+`<div class="stage">${body}<p id="notice" role="status">${esc(notice)}</p></div>`+foot+'<dialog id="player-guide"></dialog><dialog id="qa-center"></dialog>';
  const guide=mountPlayerGuide(app.querySelector<HTMLDialogElement>('#player-guide')!);disposeGuide=guide.dispose;app.querySelector<HTMLButtonElement>('#open-guide')!.onclick=()=>guide.open();const guideStart=app.querySelector<HTMLButtonElement>('#guide-start');if(guideStart)guideStart.onclick=()=>guide.open();
+ const qa=mountQACenter(app.querySelector<HTMLDialogElement>('#qa-center')!);app.querySelector<HTMLButtonElement>('#open-qa')!.onclick=()=>qa.open();
  app.dataset.safe=String(settings.horror===0); wire();
  const archive=app.querySelector<HTMLElement>('#archive-mount');if(archive)mountArchive(archive);const training=app.querySelector<HTMLElement>('#training-mount');if(training)disposeDrag=mountSpiritTraining(training,page==='training-manipulator');const mount=app.querySelector<HTMLElement>('#drag-mount');if(mount)disposeDrag=mountSaucerTest(mount,settings.name); const peer=app.querySelector<HTMLElement>('#peer-mount');if(peer)disposeDrag=mountPeerTest(peer); const host=app.querySelector<HTMLElement>('#host-room');if(host)disposeDrag=mountRoom(host,'host',roomName,roomCapacity,roomOptions);const guest=app.querySelector<HTMLElement>('#guest-room');if(guest)disposeDrag=mountRoom(guest,'guest',settings.name);
 }
@@ -53,4 +56,4 @@ function wire(){
  const rf=app.querySelector<HTMLFormElement>('#room');if(rf){const refresh=()=>{const d=new FormData(rf),mode=String(d.get('mode')),n=6,z=Number(d.get('zero'));app.querySelector<HTMLElement>('#zero-label')!.hidden=mode!=='UNKNOWN';app.querySelector('#zero-value')!.textContent=z+'%';app.querySelector('#distribution')!.textContent='4～6 人，依開局人數分配操盤者';app.querySelector('#lobby')!.textContent='';};rf.oninput=refresh;refresh();rf.onsubmit=e=>{e.preventDefault();try{const d=new FormData(rf),name=validateName(String(d.get('name'))),n=6;roomName=name;roomCapacity=n;roomOptions={mode:String(d.get('mode')),zero:Number(d.get('zero'))};page='host-room';render();}catch(err){notify((err as Error).message);}};}
  const test=app.querySelector<HTMLButtonElement>('#core-test');if(test)test.onclick=()=>{const out=app.querySelector('#core-result')!;try{const g=new GameCore();for(let i=0;i<4;i++)g.addPlayer('demo'+i,'測試玩家'+(i+1));g.start({mode:'UNKNOWN',manipulatorWeights:[1,0],maxRounds:1,sacrificeProbability:.5});const s=g.publicView();out.textContent=`核心測試成功：${s.players.length} 名虛擬玩家，階段 ${s.phase}，第 ${s.round} 輪。此為固定零操盤者測試。`;}catch(err){out.textContent='核心測試失敗：'+(err as Error).message;}};
 }
-window.addEventListener('keydown',e=>{if(e.key==='F8'){e.preventDefault();safe();}});render();
+installQACapture();window.addEventListener('keydown',e=>{if(e.key==='F8'){e.preventDefault();safe();}});render();

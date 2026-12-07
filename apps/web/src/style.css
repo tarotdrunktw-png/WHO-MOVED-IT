@@ -233,3 +233,6 @@ button{border-radius:7px;background:linear-gradient(180deg,#382d24,#2a231d);bord
 .player-archive summary { cursor:pointer; min-height:44px; align-content:center; }
 .player-archive label { display:flex; align-items:center; gap:.5rem; }
 .player-archive button { min-height:44px; }
+
+/* Phase24 QA: independent scrollable dialog; no board geometry changes. */
+.qa-center{max-height:85vh;overflow:auto;width:min(640px,94vw)}.qa-checks{display:grid;gap:.4rem;margin:1rem 0}.qa-checks label{display:flex;align-items:center;justify-content:space-between;gap:1rem}.qa-checks select{width:auto;min-width:6rem}.qa-center button{margin:.25rem}.qa-center p{overflow-wrap:anywhere}

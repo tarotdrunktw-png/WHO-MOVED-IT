@@ -16,7 +16,8 @@
     "test:signaling": "node --test tests/unit/shared-room.node.mjs tests/unit/short-invite.node.mjs",
     "test:recovery": "node scripts/test-recovery.mjs",
     "test:archive": "node scripts/test-phase22.mjs",
-    "test:performance": "node scripts/test-phase23.mjs"
+    "test:performance": "node scripts/test-phase23.mjs",
+    "test:qa": "node scripts/test-phase24.mjs"
   },
   "devDependencies": {
     "typescript": "5.8.3",

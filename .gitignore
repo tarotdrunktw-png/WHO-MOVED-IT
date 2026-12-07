@@ -19,3 +19,5 @@ WMI-*-diagnostics.json
 # Local Blender editable hero source and automatic backup; PNG art is tracked when generated.
 assets/blender/phase20-hero.blend
 assets/blender/*.blend1
+# Local Phase24 diagnostic reports (do not publish tester observations).
+WMI-Phase24-QA*.json
