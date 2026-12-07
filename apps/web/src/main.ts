@@ -18,7 +18,7 @@ let settings=parseSettings(null); try{settings=parseSettings(localStorage.getIte
 setHorrorGlobal(settings);subscribeHorror(p=>{settings.horror=p.level;settings.volume=p.master;app.dataset.safe=String(p.level===0);});
 let disposeDrag: (()=>void)|undefined;
 let disposeGuide: (()=>void)|undefined;
-let roomOptions={mode:'UNKNOWN',zero:20}; let roomName=''; let roomCapacity=6; let page=readResume()?'join':'home'; let notice='';
+let roomOptions={mode:'CLASSIC',zero:20}; let roomName=''; let roomCapacity=6; let page=readResume()?'join':'home'; let notice='';
 const esc=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 const btn=(label:string,to:string)=>`<button type="button" data-page="${to}">${label}<span aria-hidden="true">›</span></button>`;
 function render(){
@@ -29,7 +29,7 @@ function render(){
  let body='';
  if(page==='home') body=`<section class="hero"><div class="art" aria-hidden="true"><img class="ritual-hero-art" src="${artPath(ART.hero)}" alt="" width="800" height="800"><div class="art-caption">THE RITUAL · 子夜請仙</div></div><div class="intro"><p class="eyebrow">A SOCIAL DEDUCTION RITUAL</p><h1>碟仙<span>誰在動？</span></h1><p class="tagline">所有人都說自己沒有動。<br>那麼，究竟是誰？</p><nav>${btn('建立房間','create')}${btn('加入房間','join')}${btn('單人練習','practice')}${btn('玩家紀錄與收藏','archive')}${btn('遊戲設定','settings')}${btn('玩法說明','help')}</nav><p class="muted ritual-meta"><span>4–6 人連線</span><span>秘密身分</span><span>心理推理</span></p></div></section>`;
  else {let title='';let content='';
- if(page==='create'){title='建立房間';content=`<p class="hint">RC 測試：請使用暱稱，與信任的玩家遊玩。建立多人 P2P 房間；語音尚未開放。隱私與限制請見上方 RC 資訊。</p><form id="room"><label>玩家名稱<input name="name" required value="${esc(settings.name)}"></label><label>操盤模式<select name="mode"><option value="UNKNOWN">未知模式</option><option value="CLASSIC">經典模式</option><option value="SPIRIT">純靈異模式（已知零操盤者）</option></select></label><label id="zero-label">零操盤者機率 <output id="zero-value">20%</output><input name="zero" type="range" min="0" max="50" value="20" step="5"></label><div id="distribution" class="hint"></div><label class="inline"><input type="checkbox" name="voice" checked> 預定啟用語音（尚未實作）</label><button class="primary" type="submit">開啟房間</button></form><div id="lobby" aria-live="polite"></div>`;}
+ if(page==='create'){title='建立房間';content=`<p class="hint">RC 測試：請使用暱稱，與信任的玩家遊玩。建立多人 P2P 房間；語音尚未開放。隱私與限制請見上方 RC 資訊。</p><form id="room"><label>玩家名稱<input name="name" required value="${esc(settings.name)}"></label><label>遊戲模式<select name="mode"><option value="CLASSIC" selected>經典模式</option><option value="UNKNOWN">未知模式</option><option value="SPIRIT">純靈異模式（已知零操盤者）</option></select></label><label id="zero-label">零操盤者機率 <output id="zero-value">20%</output><input name="zero" type="range" min="0" max="50" value="20" step="5"></label><div id="distribution" class="hint"></div><label class="inline"><input type="checkbox" name="voice" checked> 預定啟用語音（尚未實作）</label><button class="primary" type="submit">開啟房間</button></form><div id="lobby" aria-live="polite"></div>`;}
  if(page==='archive'){title='玩家紀錄與收藏';content='<div id="archive-mount" class="player-archive"></div>';}
  if(page==='join'){title='加入房間';content='<p class="hint">RC 測試：使用暱稱，請勿分享邀請碼或個人資料。隱私、已知限制及回報方式請見上方 RC 資訊。</p><div id="guest-room"></div>';}
  if(page==='host-room'){title='房主邀請管理';content='<div id="host-room"></div>';}

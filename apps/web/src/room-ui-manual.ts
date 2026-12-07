@@ -2,7 +2,7 @@ import {mountAuthority, type RoomOptions} from './authority-ui';
 import {RoomLink,newId,decodeSignal,readRoster,WORD_PROTOCOL,type Member,type Snapshot} from '../../../packages/network-webrtc/src/room';
 import {validateName} from '../../../packages/ui/src/settings';
 type Seat={id:string;link:RoomLink;name?:string;offer?:string;busy:boolean};
-export function mountRoom(el:HTMLElement,role:'host'|'guest',defaultName:string,capacity=6,options:RoomOptions={mode:'UNKNOWN',zero:20}):()=>void{
+export function mountRoom(el:HTMLElement,role:'host'|'guest',defaultName:string,capacity=6,options:RoomOptions={mode:'CLASSIC',zero:20}):()=>void{
  el.innerHTML=`<p class="hint">手動交換邀請與回覆碼，每位朋友使用獨立邀請。僅與信任的人交換（可能含網路位址）。</p><label>玩家名稱<input id="rn"></label><label class="inline"><input type="checkbox" id="rs">使用公共 STUN（跨網路選配）</label><button id="start-room">${role==='host'?'開啟房間':'接受邀請'}</button><p id="room-status" role="status"></p><div id="room-work"></div><h3>房間成員</h3><div id="room-members" class="slots"></div>`;
  const q=<T extends HTMLElement>(id:string)=>el.querySelector<T>('#'+id)!;const nameInput=q<HTMLInputElement>('rn'),stun=q<HTMLInputElement>('rs'),start=q<HTMLButtonElement>('start-room'),work=q('room-work'),status=q('room-status'),membersEl=q('room-members');nameInput.value=defaultName;
  let disposed=false,started=false,room='',hostName='',guest:RoomLink|undefined,guestSeat='',guestName='',seats:Seat[]=[];
