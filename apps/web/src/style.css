@@ -151,3 +151,50 @@ body:has(.ritual-screen){overflow:hidden}#app:has(.ritual-screen){visibility:hid
 .deduction-panel>p:last-of-type{line-height:1.65;overflow-wrap:anywhere}.deduction-panel button:focus-visible,.mission-dialog button:focus-visible,.sense-dialog button:focus-visible{outline:2px solid #e4bc80;outline-offset:2px}.sense-dialog .spirit-profile-body{min-height:0;overflow:auto}.mission-dialog{overflow:auto}.mission-dialog button,.sense-dialog button{flex-shrink:0}.deduction-panel details>div{overscroll-behavior:contain}
 @media(max-width:600px){.deduction-panel{font-size:14px;gap:10px}.deduction-panel details>summary{min-height:44px;display:flex;align-items:center}.deduction-skills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.deduction-skills button{width:100%;min-height:48px}.mission-dialog,.sense-dialog{width:calc(100vw - 24px);max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));box-sizing:border-box;padding:12px}.mission-dialog p,.sense-dialog p{font-size:15px;line-height:1.65}.qa-header .sense-recall,.qa-header .mission-recall{min-height:44px}.deduction-panel textarea{font-size:16px}.ritual-vote-card .vote-options button{min-height:44px}}
 .training-coach{padding:10px;border-inline-start:3px solid #a78155;background:#30251c;line-height:1.65;overflow-wrap:anywhere}
+/* Phase 19-C–H: local, noninteractive atmosphere. Never move real board hitboxes or obscure input. */
+.horror-ambient{position:relative;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.horror-ambient[hidden],.horror-veil[hidden]{display:none!important}
+.horror-ambient .horror-controls{flex:1 1 190px;min-width:0;max-width:100%;padding:3px 4px;border:0}
+.horror-controls summary{cursor:pointer;font-size:13px;line-height:1.6;color:#d8bca0}
+.horror-controls[open]{flex-basis:100%}
+.horror-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;padding:7px 0;align-items:end}
+.horror-fields label{display:grid;gap:5px;min-width:0;font-size:13px;color:#d9c4ae}
+.horror-fields input[type=range],.horror-fields select{width:100%;min-width:0;margin:0;accent-color:#b6946c}
+.horror-fields .horror-reduced{display:flex;align-items:center;gap:8px}
+.horror-help,.horror-audio-status{margin:0;color:#bca78f;font-size:12px;overflow-wrap:anywhere}
+.horror-status{flex:1 1 100%;min-height:0;font-weight:600;color:#e8d2b6}.horror-status:empty,.horror-audio-status:empty{display:none}
+.horror-veil{position:fixed;inset:0;z-index:8;pointer-events:none!important;overflow:hidden;isolation:isolate;--hp:.27;--edge:.12;--hx:50%;opacity:1}
+.horror-veil[data-level="1"]{--edge:.07}.horror-veil[data-level="2"]{--edge:.13}.horror-veil[data-level="3"]{--edge:.18}
+.horror-veil[data-strength="1"]{--hp:.22}.horror-veil[data-strength="2"]{--hp:.32}.horror-veil[data-strength="3"]{--hp:.43}
+.horror-veil[data-direction="left"]{--hx:9%}.horror-veil[data-direction="right"]{--hx:91%}
+.horror-shade,.horror-figure,.horror-wick{position:absolute;pointer-events:none;opacity:0}
+.horror-shade{inset:0;transition:opacity .6s ease;background:radial-gradient(ellipse at center,transparent 52%,#080505 100%)}
+.horror-veil[data-ambient="uneasy"] .horror-shade{opacity:var(--edge)}
+.horror-veil[data-ambient="ominous"] .horror-shade{opacity:calc(var(--edge) * 1.55)}
+.horror-wick{bottom:max(16px,env(safe-area-inset-bottom));width:12px;height:40px;border-radius:4px 4px 2px 2px;background:linear-gradient(90deg,#5e483b,#ac8760 46%,#634732);opacity:0}
+.horror-wick-left{left:clamp(8px,2vw,34px)}.horror-wick-right{right:clamp(8px,2vw,34px)}
+.horror-wick::before{content:"";position:absolute;left:1px;bottom:100%;width:10px;height:23px;border-radius:65% 35% 58% 42%;background:radial-gradient(ellipse at 50% 80%,#fff1b3,#eeb66d 48%,#b95a28 87%);box-shadow:0 0 17px 8px #d6813840;transform-origin:center bottom}
+.horror-wick::after{content:"";position:absolute;bottom:100%;left:5px;width:2px;height:4px;background:#211a16}
+.horror-veil[data-effect="candle"] .horror-wick,.horror-veil[data-effect="extinguish"] .horror-wick{opacity:.65}
+.horror-veil[data-effect="candle"] .horror-wick::before{animation:wmi-flame-sway 2.8s ease-in-out 2 alternate}
+.horror-veil[data-effect="extinguish"] .horror-wick::before{animation:wmi-flame-out 2.8s ease-in forwards}
+.horror-veil[data-effect="candle"] .horror-shade{background:radial-gradient(ellipse at center,transparent 57%,#90613b66 100%);animation:wmi-horror-breathe 4s ease-in-out 1 both;opacity:var(--hp)}
+.horror-veil[data-effect="extinguish"] .horror-shade,.horror-veil[data-effect="silence"] .horror-shade{background:radial-gradient(ellipse at center,transparent 52%,#040303 100%);opacity:var(--hp);transition:opacity 1.2s ease}
+.horror-veil[data-effect="cold"] .horror-shade,.horror-veil[data-effect="breath"] .horror-shade{background:radial-gradient(ellipse at center,transparent 54%,#b1d3df37 81%,#7da0af99 100%),linear-gradient(100deg,#b7d1dc33,transparent 12%,transparent 88%,#b7d1dc33);opacity:var(--hp);animation:wmi-horror-breathe 5s ease-in-out 1 both}
+.horror-veil[data-effect="shadow"] .horror-figure{bottom:8%;left:var(--hx);width:clamp(54px,8vw,115px);height:clamp(145px,43vh,390px);margin-left:-30px;background:radial-gradient(ellipse 37% 14% at 51% 14%,#040303 92%,transparent 100%),radial-gradient(ellipse 43% 46% at 50% 60%,#040303 95%,transparent 100%);opacity:var(--hp);animation:wmi-shadow-cross 5s ease-in-out 1 both}
+.horror-veil[data-effect="whisper"] .horror-shade,.horror-veil[data-effect="sigh"] .horror-shade,.horror-veil[data-effect="cry"] .horror-shade,.horror-veil[data-effect="chuckle"] .horror-shade{background:radial-gradient(ellipse at var(--hx) 40%,#4b2e4266,transparent 35%),radial-gradient(ellipse at center,transparent 58%,#17101b 100%);opacity:var(--hp);animation:wmi-horror-breathe 4.6s ease-in-out 1 both}
+.horror-veil[data-effect="vibration"] .horror-figure,.horror-veil[data-effect="knock"] .horror-figure{inset:0;width:auto;height:auto;margin:0;background:radial-gradient(ellipse at center,transparent 58%,#41211795 100%);opacity:var(--hp);animation:wmi-edge-tremor 1.5s ease-in-out 1 both}
+.horror-veil[data-effect="fracture"] .horror-shade,.horror-veil[data-effect="collapse"] .horror-shade{background:radial-gradient(ellipse at center,transparent 42%,#5d17176e 79%,#1b0505 100%);opacity:var(--hp);animation:wmi-horror-breathe 6s ease-in-out 1 both}
+.horror-veil[data-effect="release"] .horror-shade{background:radial-gradient(ellipse at center,transparent 52%,#d2b68a66 100%);opacity:var(--hp);animation:wmi-horror-breathe 5s ease-in-out 1 both}
+@keyframes wmi-flame-sway{0%{transform:rotate(-4deg) scaleY(.94)}100%{transform:rotate(6deg) scaleY(1.06)}}
+@keyframes wmi-flame-out{0%{transform:scaleY(1);opacity:1}100%{transform:scaleY(.2);opacity:0}}
+@keyframes wmi-horror-breathe{0%{opacity:.02}30%,68%{opacity:var(--hp)}100%{opacity:.06}}
+@keyframes wmi-shadow-cross{0%{transform:translateX(-20px);opacity:0}30%,60%{opacity:var(--hp)}100%{transform:translateX(22px);opacity:0}}
+@keyframes wmi-edge-tremor{0%,100%{transform:translateX(0);opacity:.05}25%{transform:translateX(-2px);opacity:var(--hp)}60%{transform:translateX(2px);opacity:var(--hp)}}
+.horror-veil[data-reduced="true"] *,#app[data-safe="true"] .horror-veil *{animation:none!important;transition:none!important}
+.horror-veil[data-reduced="true"][data-effect="extinguish"] .horror-wick::before{opacity:0;animation:none!important}
+.horror-veil[data-reduced="true"] .horror-wick::before{animation:none!important}
+#app[data-safe="true"] .horror-veil{display:none!important}
+@media(prefers-reduced-motion:reduce){.horror-veil *,.horror-wick::before{animation:none!important;transition:none!important}.horror-veil[data-effect="extinguish"] .horror-wick::before{opacity:0}}
+@media(max-width:600px){.horror-fields{grid-template-columns:1fr}.horror-ambient .horror-controls{flex-basis:100%}.horror-veil .horror-wick{width:9px;height:28px}.horror-veil .horror-wick::before{width:8px;height:18px}.horror-ambient button{min-height:44px}}
+.horror-ambient[data-reduced="true"] .horror-status,[data-horror-reduced="true"] .ritual-vote-card[data-ritual-atmosphere="ominous"],#app[data-safe="true"] .ritual-vote-card[data-ritual-atmosphere="ominous"]{animation:none!important}

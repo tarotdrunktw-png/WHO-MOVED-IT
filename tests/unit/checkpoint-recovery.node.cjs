@@ -435,3 +435,65 @@ test('Y02/Y12: blind evidence-only hypotheses over 1,400 seeded matches with and
  const total=summary.reduce((sum,x)=>sum+x.matches,0);assert.equal(total,1400);const zero=summary.filter(x=>x.count===0),human=summary.filter(x=>x.count>0);assert(zero.reduce((s,x)=>s+x.exact,0)>zero.reduce((s,x)=>s+x.zeroFalse,0));assert(human.reduce((s,x)=>s+x.exact,0)>0);assert(summary.some(x=>x.unknown>0));console.log('Y_BLIND_RESULTS '+JSON.stringify(summary));
  const weak=rankEvidence(['a','b','c','d'],'a',[]);assert.equal(weak.verdict,null);const e={observer:'a',turn:1,kind:'focus',candidates:['b','c']};assert.equal(rankEvidence(['a','b','c','d'],'a',[e,e,e]).samples,1);
 });
+
+// Phase19 C–H: cosmetic decisions and recipient-specific views are independent of actual factions.
+const {planHorror,horrorRandom,horrorChance,horrorView,restoreHorror,HORROR_PERSONAS}=load('game-host/src/horror.js');
+const {HORROR_CATALOG,HORROR_DURATION,HORROR_COOLDOWN,RITUAL_HORROR_DURATION,validHorrorCue,horrorPan}=load('shared-protocol/src/horror.js');
+const horrorDecision=(anger=30,strategy='cooperate',playfulness=30)=>({anger,strategy,playfulness,relations:members.map(m=>({id:m.id,trust:50,hostility:0,questions:0,kind:0,hostile:0}))});
+const horrorGame=()=>{const a=create();action(a,'p0','question',{text:'你好'});a.finishTestAnswer();return a.view('p0').publicState;};
+test('C-H: 12 weighted persona repertoires, bounded intensity/chance, 12 ordinary kinds and stable random stream',()=>{
+ const g=horrorGame(),now=1700000000000,seen=new Set();assert.equal(Object.keys(HORROR_PERSONAS).length,12);
+ assert(horrorChance(horrorDecision(90,'guard'))>horrorChance(horrorDecision(10)));assert(horrorChance(horrorDecision(100,'misdirect',100))<=.74);
+ for(const style of Object.keys(HORROR_PERSONAS)){
+  const counts=new Map();let triggered=0,preferred=0;for(let i=0;i<1000;i++){
+   const key=`${style}:${i}`,d=horrorDecision(55,'hint');const p=planHorror(g,style,d,'answer',42,now,undefined,horrorRandom(key));
+   assert.deepEqual(p,planHorror(g,style,d,'answer',42,now,undefined,horrorRandom(key)));
+   if(!p)continue;triggered++;const c=p.cue;assert(validHorrorCue(c));assert.equal(c.level,2);assert.equal(c.until-now,HORROR_DURATION);assert.equal(c.scope,HORROR_CATALOG[c.kind].scope);if(c.scope==='private')assert(members.some(m=>m.id===p.recipient));else assert.equal(p.recipient,undefined);
+   seen.add(c.kind);counts.set(c.kind,(counts.get(c.kind)??0)+1);if(HORROR_PERSONAS[style].includes(c.kind))preferred++;
+  }
+  assert(triggered>300&&triggered<800,style);assert(preferred/triggered>HORROR_PERSONAS[style].length/12+.12,style);assert(counts.size>=9,style);
+ }
+ assert.equal(seen.size,12);for(const [anger,level] of [[0,1],[45,2],[100,3]]){const p=planHorror(g,'angry',horrorDecision(anger),'answer',42,now,undefined,()=>0);assert.equal(p.cue.level,level);}
+ for(let direction=0;direction<12;direction++)for(let seat=0;seat<6;seat++)assert(Math.abs(horrorPan(direction,seat,6))<=.78);
+});
+test('C-H: cooldown, scope, active-seat weighting, deadline and malformed checkpoint validation',()=>{
+ const g=horrorGame(),now=1700000000000,d=horrorDecision(60,'misdirect');let p;
+ for(let i=0;i<1000;i++){const t=planHorror(g,'deceptive',d,'answer',42,now,undefined,horrorRandom('private'+i));if(t?.recipient){p=t;break;}}
+ assert(p);const who=p.recipient,other=members.find(m=>m.id!==who).id;
+ assert.deepEqual(horrorView(p,g,who,now),p.cue);assert.equal(horrorView(p,g,other,now),undefined);assert.equal(horrorView(p,g,who,now-1),undefined);assert.equal(horrorView(p,g,who,p.cue.until),undefined);
+ assert(!('recipient' in horrorView(p,g,who,now)));assert.equal(planHorror(g,'angry',d,'answer',43,p.cue.until+HORROR_COOLDOWN-1,p,()=>0),undefined);assert(planHorror(g,'angry',d,'answer',43,p.cue.until+HORROR_COOLDOWN,p,()=>0));
+ assert.deepEqual(restoreHorror(p,g,42),p);for(const mutate of [x=>x.recipient='outsider',x=>x.cue.scope='shared',x=>x.cue.until+=1,x=>x.cue.direction=100,x=>x.cue.id='h-1-1-43-answer',x=>x.cue.kind='__proto__']){const b=structuredClone(p);mutate(b);assert.throws(()=>restoreHorror(b,g,42));}
+ const noAudience={...g,players:g.players.map(x=>({...x,status:'MISSING'}))};let shared;for(let i=0;i<1000;i++){const x=planHorror(noAudience,'deceptive',d,'answer',42,now,undefined,horrorRandom('no'+i));if(x){assert.equal(x.cue.scope,'shared');shared=x;}}
+ assert(shared);assert.deepEqual(horrorView(shared,g,'p0',now),horrorView(shared,g,'p3',now));
+});
+test('C-H: actual RoomAuthority answer cues private/shared, zero/human parity, persisted handoff, expiry and legacy checkpoint',()=>{
+ const original=Date.now;let wall=1700000000000;Date.now=()=>wall;
+ try{
+  let shared,privateCase;
+  for(let seed=0;seed<200&&(!shared||!privateCase);seed++){
+   const a=create(),cp=a.checkpoint(0,wall),profile=generateSpiritProfile(seed);cp.profileSeed=seed;cp.spiritStyle=profile.motion;
+   const zero=RoomAuthority.restore(cp,0,wall,undefined,()=>.1);const humanSource=create({...rules,manipulatorWeights:[0,1]}).checkpoint(0,wall);humanSource.profileSeed=seed;humanSource.spiritStyle=profile.motion;
+   const human=RoomAuthority.restore(humanSource,0,wall,undefined,()=>.1);
+   for(const x of [zero,human]){action(x,'p0','question',{text:'你是誰？'});x.finishTestAnswer();}
+   assert.deepEqual(zero.checkpoint(0,wall).horrorState,human.checkpoint(0,wall).horrorState);
+   const state=zero.checkpoint(0,wall).horrorState;if(!state)continue;
+   const views=members.map(m=>zero.view(m.id)),heard=views.filter(v=>v.horrorEvent);assert.equal(heard.length,state.cue.scope==='private'?1:4);
+   for(const v of views){assert(!('horrorState' in v));if(v.horrorEvent){assert.deepEqual(v.horrorEvent,state.cue);assert(!('recipient' in v.horrorEvent));}}
+   if(state.cue.scope==='private'){assert.equal(heard[0].privateState.id,state.recipient);privateCase=zero;}else shared=zero;
+  }
+  assert(shared&&privateCase);
+  for(const a of [shared,privateCase]){const cp=a.checkpoint(0,wall),state=cp.horrorState,recipient=state.recipient??'p0';const after=RoomAuthority.restore(cp,10,wall,{room:'new-room',hostId:'p1'},()=>.1);assert.deepEqual(after.view(recipient).horrorEvent,state.cue);assert.equal(after.checkpoint(10,wall).horrorState.cue.until,state.cue.until);wall=state.cue.until;assert.equal(after.view(recipient).horrorEvent,undefined);wall=1700000000000;const bad=structuredClone(cp);bad.horrorState.cue.level=99;assert.throws(()=>RoomAuthority.restore(bad,10,wall));const legacy=structuredClone(cp);delete legacy.horrorState;assert.equal(RoomAuthority.restore(legacy,10,wall).view(recipient).horrorEvent,undefined);}
+ }finally{Date.now=original;}
+});
+test('C-H: actual completed spontaneous speech can issue a cue but no cue is issued during its active interval',()=>{
+ const original=Date.now;let wall=1700000000000;Date.now=()=>wall;
+ try{let found=false;for(let seed=0;seed<80&&!found;seed++){
+  const cp=create().checkpoint(0,wall),p=generateSpiritProfile(seed);cp.profileSeed=seed;cp.spiritStyle=p.motion;const a=RoomAuthority.restore(cp,0,wall,undefined,()=>.1);a.enableSpontaneous(()=>0);a.tick(wall);wall+=5000;a.tick(wall);assert(a.view('p0').spontaneous);assert.equal(a.checkpoint(0,wall).horrorState,undefined);wall+=10000;a.tick(wall);const x=a.checkpoint(0,wall).horrorState;if(x){assert(x.cue.id.endsWith('-speech'));assert.equal(x.cue.startedAt,wall);found=true;}
+ }assert(found);}finally{Date.now=original;}
+});
+test('C-H: real ritual success, failure, collapse cues match outcomes, reach all four seats and bypass cosmetic cooldown',()=>{
+ const original=Date.now;const wall=1700000000000;Date.now=()=>wall;
+ try{for(const [weights,rage,roll,kind,outcome] of [[[1,0],10,.01,'release','SEEKERS_WIN'],[[0,1],20,.99,'fracture',null],[[1,0],95,.01,'collapse','SPIRIT_WIN']]){
+  const a=create({...rules,manipulatorWeights:weights});round(a);const cp=a.checkpoint(0,wall);cp.core.rage=rage;const b=RoomAuthority.restore(cp,0,wall,undefined,()=>roll);for(const p of members)action(b,p.id,'vote',{choices:[],ritual:true});const cues=members.map(p=>b.view(p.id).horrorEvent);assert(cues.every(c=>c&&c.kind===kind&&c.until-c.startedAt===RITUAL_HORROR_DURATION));assert(cues.every(c=>JSON.stringify(c)===JSON.stringify(cues[0])));assert.equal(b.view('p0').publicState.outcome,outcome);assert.equal(b.checkpoint(0,wall).horrorState.recipient,undefined);
+ }}finally{Date.now=original;}
+});
