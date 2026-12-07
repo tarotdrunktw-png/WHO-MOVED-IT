@@ -497,3 +497,21 @@ test('C-H: real ritual success, failure, collapse cues match outcomes, reach all
   const a=create({...rules,manipulatorWeights:weights});round(a);const cp=a.checkpoint(0,wall);cp.core.rage=rage;const b=RoomAuthority.restore(cp,0,wall,undefined,()=>roll);for(const p of members)action(b,p.id,'vote',{choices:[],ritual:true});const cues=members.map(p=>b.view(p.id).horrorEvent);assert(cues.every(c=>c&&c.kind===kind&&c.until-c.startedAt===RITUAL_HORROR_DURATION));assert(cues.every(c=>JSON.stringify(c)===JSON.stringify(cues[0])));assert.equal(b.view('p0').publicState.outcome,outcome);assert.equal(b.checkpoint(0,wall).horrorState.recipient,undefined);
  }}finally{Date.now=original;}
 });
+
+const {storyChapters,storyEventMotifs,storyReply,storyEnding}=load('spirit-ai/src/narrative.js');
+test('Phase21: public chapters reveal only confirmed fields, in any discovery order, with no new secret payload',()=>{
+ const p=generateSpiritProfile(9345),clues=CLUE_FIELDS.map(([key,label])=>({key,label,value:key==='personality'?p.personality.name:String(p[key])}));
+ assert.equal(storyChapters([]).filter(x=>x.unlocked).length,0);
+ const partial=storyChapters(clues.filter(x=>x.key==='job'));assert.equal(partial.filter(x=>x.unlocked).length,0);
+ const bond=storyChapters(clues.filter(x=>['object','relation'].includes(x.key)));assert.equal(bond.filter(x=>x.unlocked).length,1);assert(bond[1].text.includes(p.object)&&bond[1].text.includes(p.relation));
+ const complete=storyChapters(clues);assert.equal(complete.filter(x=>x.unlocked).length,4);assert.deepEqual(complete,storyChapters([...clues].reverse()));assert(storyEnding(p,'SEEKERS_WIN').includes(p.event));
+ const a=create();const b=restore(a);assert.deepEqual(storyChapters(a.view('p0').spiritDiscoveries),storyChapters(b.view('p1').spiritDiscoveries));
+});
+test('Phase21: all new fictional narrative questions match canonical facts and physically selectable tokens across 120 profiles',()=>{
+ const seen=new Set();for(let i=0;i<120;i++){const p=generateSpiritProfile(Math.imul(i+1,2654435761)>>>0);seen.add(p.death);for(const [q,expected] of [['你生前在哪裡工作？',p.place+p.job],['你的紀念物跟誰有關？',p.relation],['你最後的約定是什麼？',p.wish],['你離世時在什麼地方？',p.deathPlace]]){const d=makePublicDeck(q,p.personality.traits,'story:'+i);assert.equal(storyReply(q,p).join(''),expected);const ts=planDialogue(q,p,d,[],'p0');assert.equal(ts.map(t=>t.text).join(''),expected,q);for(const t of ts)assert(buildBoard(boardPlayers,t.bank??categoryBank(0,0),d).some(c=>c.kind===t.kind&&c.text===t.text));}}
+ assert.equal(seen.size,8);
+});
+test('Phase21: story horror motifs use confirmed facts only; incorrect and leading claims do not bias events',()=>{
+ const g=horrorGame(),d=horrorDecision(40),now=1700000000000;const p=generateSpiritProfile(1),r={playerId:'p0',question:'你怎麼死的？',answer:[p.death]};const motifs=storyEventMotifs(p,r);assert.equal(motifs.length,2);assert.deepEqual(storyEventMotifs(p,{...r,answer:['不知']}),[]);assert.deepEqual(storyEventMotifs(p,{...r,question:`你是${p.death}的嗎？`}),[]);assert.deepEqual(storyEventMotifs(p,undefined),[]);
+ let before=0,after=0;for(let i=0;i<500;i++){const key='story-motif:'+i;const a=planHorror(g,p.motion,d,'answer',42,now,undefined,horrorRandom(key)),b=planHorror(g,p.motion,d,'answer',42,now,undefined,horrorRandom(key),motifs);assert.equal(!!a,!!b);if(a&&motifs.includes(a.cue.kind))before++;if(b&&motifs.includes(b.cue.kind))after++;}assert(after>before,`${before}/${after}`);
+});

@@ -15,7 +15,7 @@ export function horrorRandom(key:string){let h=2166136261;for(let i=0;i<key.leng
 function choose<T>(items:readonly T[],weights:readonly number[],random:()=>number):T{let n=clamp(random(),0,.999999999)*weights.reduce((a,b)=>a+b,0);for(let i=0;i<items.length;i++){n-=weights[i];if(n<0)return items[i];}return items[items.length-1];}
 export function horrorChance(decision:HorrorDecision){return clamp(.22+decision.anger*.0048+decision.playfulness*.0008+(decision.strategy==='guard'||decision.strategy==='misdirect'?.05:0),.22,.74);}
 /** One bounded cosmetic cue per eligible transition, on an independent random stream. */
-export function planHorror(g:PublicGame,style:SpiritProfile['motion'],decision:HorrorDecision,source:HorrorSource,revision:number,now:number,previous:HorrorState|undefined,random:()=>number):HorrorState|undefined{
+export function planHorror(g:PublicGame,style:SpiritProfile['motion'],decision:HorrorDecision,source:HorrorSource,revision:number,now:number,previous:HorrorState|undefined,random:()=>number,motifs:readonly HorrorKind[]=[]):HorrorState|undefined{
  if(!Number.isSafeInteger(now)||now<0||!Number.isSafeInteger(revision)||revision<0||g.round<1)return;
  let kind:HorrorKind,level:HorrorLevel=decision.anger>=70?3:decision.anger>=40?2:1;
  if(source==='ritual'){
@@ -27,7 +27,7 @@ export function planHorror(g:PublicGame,style:SpiritProfile['motion'],decision:H
  }else{
   if(g.phase==='RESULT'||source==='answer'&&g.history.length<1||previous&&now<previous.cue.until+HORROR_COOLDOWN||random()>=horrorChance(decision))return;
   const weights=kinds.map(k=>{
-   let w=1+(HORROR_PERSONAS[style].includes(k)?4:0);
+   let w=1+(HORROR_PERSONAS[style].includes(k)?4:0)+(motifs.includes(k)?4:0);
    if(decision.strategy==='guard'&&['silence','extinguish','cold','knock'].includes(k))w+=2;
    if(decision.strategy==='misdirect'&&HORROR_CATALOG[k].scope==='private')w+=2;
    if(decision.strategy==='hint'&&['whisper','sigh','candle'].includes(k))w+=2;

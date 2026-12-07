@@ -1,3 +1,4 @@
+import {storyReply} from './narrative';
 import type {Strategy} from './brain';
 import {spiritRelationship,questionAttitude} from '../../game-core/src/spirit-attitude';
 import {clueIntent,clueValue,discoverClue,normalizeQuestion,aliases,type ClueKey} from './discovery';
@@ -154,6 +155,7 @@ export function planDialogue(question:string,p:SpiritProfile,deck:PublicDeck,his
  if(!q||selfOrReal.test(q))return unknown();
  // Resolve the subject before matching keywords. Do not answer another person's biography.
  if(/^(?:他|她|玩家|房主|你的(?:家人|母親|父親|朋友|孩子))/.test(q)&&!/^他(?:呢|是誰)|^她(?:呢|是誰)/.test(q))return unknown();
+ const narrative=storyReply(question,p);if(narrative){if(guarded&&!repeated)return reply(['不願說']);return reply(narrative);}
  const key=conversationIntent(question);
  if(key){const d=disposition(key);if(d.kind==='truth'){const factual=planFactualReply(question,p,deck);if(factual?.length)return factual;}return reply([d.value]);}
  // Multiple explicit open questions may get multiple answers, but they never unlock clues.

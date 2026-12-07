@@ -1,3 +1,4 @@
+import {storyEventMotifs} from '../../spirit-ai/src/narrative';
 import {individualScore} from './assessment';
 import {planHorror,horrorRandom,horrorView,restoreHorror,type HorrorState,type HorrorSource} from './horror';
 import {spiritStrategy,validateDecisionTrace,validateVerdictMemory,type DecisionTrace,type DecisionKind,type VerdictMemory} from '../../spirit-ai/src/strategy';
@@ -76,7 +77,7 @@ export class RoomAuthority {
   private horrorState?:HorrorState;
   private planHorrorEvent(source:HorrorSource,now:number,decision=this.decision()){
     if(!this.profile||!decision)return;const g=this.core.publicView();
-    const next=planHorror(g,this.profile.motion,decision,source,this.revision+1,now,this.horrorState,horrorRandom(`horror-v1:${this.profileSeed}:${g.round}:${g.history.length}:${source}`));
+    const next=planHorror(g,this.profile.motion,decision,source,this.revision+1,now,this.horrorState,horrorRandom(`horror-v1:${this.profileSeed}:${g.round}:${g.history.length}:${source}`),source==='answer'?storyEventMotifs(this.profile,g.history.at(-1)):[]);
     if(next)this.horrorState=next;
   }
   private verdictMemory:VerdictMemory[]=[];
