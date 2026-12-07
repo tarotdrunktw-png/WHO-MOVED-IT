@@ -21,3 +21,6 @@ assets/blender/phase20-hero.blend
 assets/blender/*.blend1
 # Local Phase24 diagnostic reports (do not publish tester observations).
 WMI-Phase24-QA*.json
+
+# Local beta diagnostics and manual release evidence
+WMI-Phase25-*.json

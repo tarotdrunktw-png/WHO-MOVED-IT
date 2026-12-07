@@ -1,0 +1,1034 @@
+Phase25 — actual automated test output
+Base Phase24: 267/267 verified.
+Targeted strict TypeScript main.ts / authority-worker.ts: PASS.
+Full project typecheck/Vitest/Vite build, Windows script execution and real browser/manual testing: NOT RUN.
+
+--- recovery: exit 0 ---
+
+> who-moved-it@0.1.0 test:recovery
+> node scripts/test-recovery.mjs
+
+TAP version 13
+# Z-C sense simulation 4 seats: zero hypothetical hit 63.7%; human actual hit 89.9%; zero consecutive same pair 25.0%
+# Z-C sense simulation 5 seats: zero hypothetical hit 46.1%; human actual hit 86.2%; zero consecutive same pair 9.8%
+# Z-C sense simulation 6 seats: zero hypothetical hit 39.3%; human actual hit 81.7%; zero consecutive same pair 6.7%
+# Y_BLIND_RESULTS [{"n":4,"count":0,"counter":false,"matches":100,"voters":400,"exact":241,"unknown":94,"zeroFalse":65,"wins":78,"rounds":200,"samples":3551,"confident":306},{"n":4,"count":0,"counter":true,"matches":100,"voters":400,"exact":241,"unknown":94,"zeroFalse":65,"wins":78,"rounds":200,"samples":3551,"confident":306},{"n":4,"count":1,"counter":false,"matches":100,"voters":300,"exact":178,"unknown":53,"zeroFalse":0,"wins":54,"rounds":200,"samples":2685,"confident":247},{"n":4,"count":1,"counter":true,"matches":100,"voters":300,"exact":173,"unknown":58,"zeroFalse":0,"wins":50,"rounds":200,"samples":2640,"confident":242},{"n":5,"count":0,"counter":false,"matches":100,"voters":500,"exact":342,"unknown":65,"zeroFalse":93,"wins":81,"rounds":300,"samples":8885,"confident":435},{"n":5,"count":0,"counter":true,"matches":100,"voters":500,"exact":342,"unknown":65,"zeroFalse":93,"wins":81,"rounds":300,"samples":8885,"confident":435},{"n":5,"count":1,"counter":false,"matches":100,"voters":400,"exact":382,"unknown":6,"zeroFalse":0,"wins":95,"rounds":300,"samples":7044,"confident":394},{"n":5,"count":1,"counter":true,"matches":100,"voters":400,"exact":350,"unknown":31,"zeroFalse":0,"wins":86,"rounds":300,"samples":7055,"confident":369},{"n":6,"count":0,"counter":false,"matches":100,"voters":600,"exact":368,"unknown":117,"zeroFalse":115,"wins":78,"rounds":300,"samples":13371,"confident":483},{"n":6,"count":0,"counter":true,"matches":100,"voters":600,"exact":368,"unknown":117,"zeroFalse":115,"wins":78,"rounds":300,"samples":13371,"confident":483},{"n":6,"count":1,"counter":false,"matches":100,"voters":500,"exact":461,"unknown":12,"zeroFalse":0,"wins":90,"rounds":300,"samples":11244,"confident":488},{"n":6,"count":1,"counter":true,"matches":100,"voters":500,"exact":458,"unknown":24,"zeroFalse":0,"wins":89,"rounds":300,"samples":10991,"confident":476},{"n":6,"count":2,"counter":false,"matches":100,"voters":400,"exact":148,"unknown":111,"zeroFalse":0,"wins":24,"rounds":300,"samples":8859,"confident":289},{"n":6,"count":2,"counter":true,"matches":100,"voters":400,"exact":125,"unknown":97,"zeroFalse":0,"wins":17,"rounds":300,"samples":8939,"confident":303}]
+# Subtest: QUESTION checkpoint: role, fate, private state and hidden rage preserved for all players; revision advanced
+ok 1 - QUESTION checkpoint: role, fate, private state and hidden rage preserved for all players; revision advanced
+  ---
+  duration_ms: 21.314921
+  type: 'test'
+  ...
+# Subtest: ANSWER checkpoint: autonomous spirit resumes with original plan and completes
+ok 2 - ANSWER checkpoint: autonomous spirit resumes with original plan and completes
+  ---
+  duration_ms: 56.933239
+  type: 'test'
+  ...
+# Subtest: DISCUSSION restores remaining time without counting handoff outage
+ok 3 - DISCUSSION restores remaining time without counting handoff outage
+  ---
+  duration_ms: 2.872291
+  type: 'test'
+  ...
+# Subtest: VOTE preserves already cast ballot and rejects duplicate; unanimous ritual can finish
+ok 4 - VOTE preserves already cast ballot and rejects duplicate; unanimous ritual can finish
+  ---
+  duration_ms: 4.211171
+  type: 'test'
+  ...
+# Subtest: FINAL_JUDGEMENT and RESULT preserve vote and outcome across two local restores
+ok 5 - FINAL_JUDGEMENT and RESULT preserve vote and outcome across two local restores
+  ---
+  duration_ms: 4.119934
+  type: 'test'
+  ...
+# Subtest: bad checkpoint rejected without re-dealing
+ok 6 - bad checkpoint rejected without re-dealing
+  ---
+  duration_ms: 0.798326
+  type: 'test'
+  ...
+# Subtest: confirmed dwell is not counted twice after restore; old input epoch ignored
+ok 7 - confirmed dwell is not counted twice after restore; old input epoch ignored
+  ---
+  duration_ms: 1.184638
+  type: 'test'
+  ...
+# Subtest: runtime restore emits per-player private views without leaking checkpoint to guests
+ok 8 - runtime restore emits per-player private views without leaking checkpoint to guests
+  ---
+  duration_ms: 1.740476
+  type: 'test'
+  ...
+# Subtest: automatic TURN is memory-only, filtered, copied, expires, and requires public STUN enabled
+ok 9 - automatic TURN is memory-only, filtered, copied, expires, and requires public STUN enabled
+  ---
+  duration_ms: 0.85096
+  type: 'test'
+  ...
+# Subtest: durable worker withholds initial view, question, and queued commands until matching commit ACK
+ok 10 - durable worker withholds initial view, question, and queued commands until matching commit ACK
+  ---
+  duration_ms: 8.925663
+  type: 'test'
+  ...
+# Subtest: failed durable commit stops the authority rather than exposing uncommitted state
+ok 11 - failed durable commit stops the authority rather than exposing uncommitted state
+  ---
+  duration_ms: 0.689212
+  type: 'test'
+  ...
+# Subtest: Phase18 profile generation is deterministic and all twelve personas/cases are reachable
+ok 12 - Phase18 profile generation is deterministic and all twelve personas/cases are reachable
+  ---
+  duration_ms: 24.690428
+  type: 'test'
+  ...
+# Subtest: Phase18 zero and nonzero manipulator modes use identical public clue schemas and private permissions
+ok 13 - Phase18 zero and nonzero manipulator modes use identical public clue schemas and private permissions
+  ---
+  duration_ms: 3.255996
+  type: 'test'
+  ...
+# Subtest: Phase18 two manipulators receive identical case files and seekers cannot read them
+ok 14 - Phase18 two manipulators receive identical case files and seekers cannot read them
+  ---
+  duration_ms: 1.265734
+  type: 'test'
+  ...
+# Subtest: Phase18 case and personality persist through host migration and result reveal
+ok 15 - Phase18 case and personality persist through host migration and result reveal
+  ---
+  duration_ms: 1.524379
+  type: 'test'
+  ...
+# Subtest: Phase18 invalid seed or mismatched personality rejected; legacy checkpoints are not re-dealt
+ok 16 - Phase18 invalid seed or mismatched personality rejected; legacy checkpoints are not re-dealt
+  ---
+  duration_ms: 1.197526
+  type: 'test'
+  ...
+# Subtest: Phase18 runtime broadcasts only recipient-specific case views after durable ACK
+ok 17 - Phase18 runtime broadcasts only recipient-specific case views after durable ACK
+  ---
+  duration_ms: 0.79187
+  type: 'test'
+  ...
+# Subtest: Phase18 D-F: 17 category pools, >5750 unique Han words, bounded and nonduplicate sampled pages
+ok 18 - Phase18 D-F: 17 category pools, >5750 unique Han words, bounded and nonduplicate sampled pages
+  ---
+  duration_ms: 55.676134
+  type: 'test'
+  ...
+# Subtest: Phase18 D-F: deterministic across peers, randomized membership between turns; all legacy fallback tokens available
+ok 19 - Phase18 D-F: deterministic across peers, randomized membership between turns; all legacy fallback tokens available
+  ---
+  duration_ms: 106.612156
+  type: 'test'
+  ...
+# Subtest: Phase18 D-F: direct factual plans unlock all 12 fields across 200 generated profiles; no unselectable token
+ok 20 - Phase18 D-F: direct factual plans unlock all 12 fields across 200 generated profiles; no unselectable token
+  ---
+  duration_ms: 5759.790317
+  type: 'test'
+  ...
+# Subtest: Phase18 D-F: aliases and numeric answers accepted; leading/ambiguous questions, contradictions and guesses rejected
+ok 21 - Phase18 D-F: aliases and numeric answers accepted; leading/ambiguous questions, contradictions and guesses rejected
+  ---
+  duration_ms: 1.051373
+  type: 'test'
+  ...
+# Subtest: Phase18 D-F: actual human dwell + stop unlocks once for all peers and survives host migration
+ok 22 - Phase18 D-F: actual human dwell + stop unlocks once for all peers and survives host migration
+  ---
+  duration_ms: 9.381216
+  type: 'test'
+  ...
+# Subtest: Phase18 D-F: human incorrect, undone or incomplete answers do not unlock
+ok 23 - Phase18 D-F: human incorrect, undone or incomplete answers do not unlock
+  ---
+  duration_ms: 15.660678
+  type: 'test'
+  ...
+# Subtest: Phase18 D-F: autonomous real dwell unlocks the same clue, next question keeps it, restore retains public board
+ok 24 - Phase18 D-F: autonomous real dwell unlocks the same clue, next question keeps it, restore retains public board
+  ---
+  duration_ms: 45.90784
+  type: 'test'
+  ...
+# Subtest: Phase18 D-F: page change fences stale drag and resets partial dwell; frame and old checkpoint validation
+ok 25 - Phase18 D-F: page change fences stale drag and resets partial dwell; frame and old checkpoint validation
+  ---
+  duration_ms: 7.285823
+  type: 'test'
+  ...
+# Subtest: Phase18 G-I: factual, binary and follow-up replies stay grounded in the same case
+ok 26 - Phase18 G-I: factual, binary and follow-up replies stay grounded in the same case
+  ---
+  duration_ms: 16.240167
+  type: 'test'
+  ...
+# Subtest: Phase18 G-I: all personalities and case story replies are physically selectable
+ok 27 - Phase18 G-I: all personalities and case story replies are physically selectable
+  ---
+  duration_ms: 584.364136
+  type: 'test'
+  ...
+# Subtest: Phase18 G-I: actual autonomous follow-up and in-flight plan survive restore
+ok 28 - Phase18 G-I: actual autonomous follow-up and in-flight plan survive restore
+  ---
+  duration_ms: 53.703419
+  type: 'test'
+  ...
+# Subtest: Phase18 J: individual relationships are deterministic, bounded and isolated by player
+ok 29 - Phase18 J: individual relationships are deterministic, bounded and isolated by player
+  ---
+  duration_ms: 0.301184
+  type: 'test'
+  ...
+# Subtest: Phase18 J-K: identical attitude/rage updates across factions, restored history and no private score in views
+ok 30 - Phase18 J-K: identical attitude/rage updates across factions, restored history and no private score in views
+  ---
+  duration_ms: 3.367628
+  type: 'test'
+  ...
+# Subtest: Phase18 HF02: actual new-match frame exposes the full categorized board in every mode and every supported player count
+ok 31 - Phase18 HF02: actual new-match frame exposes the full categorized board in every mode and every supported player count
+  ---
+  duration_ms: 256.185743
+  type: 'test'
+  ...
+# Subtest: HF03 rejects self, leading, wrong object and compound clue questions
+ok 32 - HF03 rejects self, leading, wrong object and compound clue questions
+  ---
+  duration_ms: 0.798255
+  type: 'test'
+  ...
+# Subtest: HF03 twelve unique motion profiles, influence of temperament, old profile checkpoint fenced
+ok 33 - HF03 twelve unique motion profiles, influence of temperament, old profile checkpoint fenced
+  ---
+  duration_ms: 0.805869
+  type: 'test'
+  ...
+# Subtest: HF03 normal runtime refuses direct finish and abort
+ok 34 - HF03 normal runtime refuses direct finish and abort
+  ---
+  duration_ms: 0.799315
+  type: 'test'
+  ...
+# Subtest: HF03 guided offline session plays two complete rounds with real dwell and final judgement
+ok 35 - HF03 guided offline session plays two complete rounds with real dwell and final judgement
+  ---
+  duration_ms: 103.093426
+  type: 'test'
+  ...
+# Subtest: HF03 dialogue answers gender, family, color, weather without unrelated object fallback
+ok 36 - HF03 dialogue answers gender, family, color, weather without unrelated object fallback
+  ---
+  duration_ms: 5.129181
+  type: 'test'
+  ...
+# Subtest: Phase19 HF01: gender phrasing answers actual gender in every profile
+ok 37 - Phase19 HF01: gender phrasing answers actual gender in every profile
+  ---
+  duration_ms: 115.856079
+  type: 'test'
+  ...
+# Subtest: Phase19 HF01: autonomous category and page navigation is physically confirmed and not an answer
+ok 38 - Phase19 HF01: autonomous category and page navigation is physically confirmed and not an answer
+  ---
+  duration_ms: 9.733556
+  type: 'test'
+  ...
+# Subtest: Phase19 HF02: screenshot social questions, player preferences and fallback use selectable words without generic clarification
+ok 39 - Phase19 HF02: screenshot social questions, player preferences and fallback use selectable words without generic clarification
+  ---
+  duration_ms: 422.519123
+  type: 'test'
+  ...
+# Subtest: Phase19 HF02: fictional player preference is physically selected and checkpoint safe
+ok 40 - Phase19 HF02: fictional player preference is physically selected and checkpoint safe
+  ---
+  duration_ms: 8.850915
+  type: 'test'
+  ...
+# Subtest: HF03 spontaneous speech: same public event for all factions and player counts, one opportunity per question, no accidental turn advance
+ok 41 - HF03 spontaneous speech: same public event for all factions and player counts, one opportunity per question, no accidental turn advance
+  ---
+  duration_ms: 8.627508
+  type: 'test'
+  ...
+# Subtest: HF03 human spontaneous speech: seeker movement rejected, stop freezes speech but does not unlock input before 10 seconds, record ends with ellipsis
+ok 42 - HF03 human spontaneous speech: seeker movement rejected, stop freezes speech but does not unlock input before 10 seconds, record ends with ellipsis
+  ---
+  duration_ms: 5.808088
+  type: 'test'
+  ...
+# Subtest: HF03 autonomous spontaneous speech: coherent and chaotic plans use physical dwell, never unlock clues, always end with ellipsis
+ok 43 - HF03 autonomous spontaneous speech: coherent and chaotic plans use physical dwell, never unlock clues, always end with ellipsis
+  ---
+  duration_ms: 162.79527
+  type: 'test'
+  ...
+# Subtest: HF03 spontaneous speech survives host handoff without gaining time or replaying records; expired speech closes immediately
+ok 44 - HF03 spontaneous speech survives host handoff without gaining time or replaying records; expired speech closes immediately
+  ---
+  duration_ms: 12.071508
+  type: 'test'
+  ...
+# Subtest: HF03 scheduler suppresses events during briefing, normal answer and skipped turns
+ok 45 - HF03 scheduler suppresses events during briefing, normal answer and skipped turns
+  ---
+  duration_ms: 1.148397
+  type: 'test'
+  ...
+# Subtest: HF03 durable ACK arriving after deadline commits speech closure before exposing any expired opportunity
+ok 46 - HF03 durable ACK arriving after deadline commits speech closure before exposing any expired opportunity
+  ---
+  duration_ms: 8.127395
+  type: 'test'
+  ...
+# Subtest: HF05 colloquial identity, surname and relationship questions across 24 fictional profiles
+ok 47 - HF05 colloquial identity, surname and relationship questions across 24 fictional profiles
+  ---
+  duration_ms: 111.204689
+  type: 'test'
+  ...
+# Subtest: HF05 recent spontaneous speech supports grounded follow-ups and does not unlock guessed facts
+ok 48 - HF05 recent spontaneous speech supports grounded follow-ups and does not unlock guessed facts
+  ---
+  duration_ms: 9.326308
+  type: 'test'
+  ...
+# Subtest: HF05 24 profiles: polite and abbreviated facts, everyday life, guarded basic facts and selectable tokens
+ok 49 - HF05 24 profiles: polite and abbreviated facts, everyday life, guarded basic facts and selectable tokens
+  ---
+  duration_ms: 1327.538431
+  type: 'test'
+  ...
+# Subtest: HF05 actual zero-manipulator round: spoken name unlocks; surname and life answers remain consistent across migration
+ok 50 - HF05 actual zero-manipulator round: spoken name unlocks; surname and life answers remain consistent across migration
+  ---
+  duration_ms: 47.887362
+  type: 'test'
+  ...
+# Subtest: HF05 spontaneous utterance is available to the real answer driver after handoff
+ok 51 - HF05 spontaneous utterance is available to the real answer driver after handoff
+  ---
+  duration_ms: 17.253584
+  type: 'test'
+  ...
+# Subtest: Phase19 X: actual accepted motion only; ordinary/stale drags never produce private attribution or public source fields
+ok 52 - Phase19 X: actual accepted motion only; ordinary/stale drags never produce private attribution or public source fields
+  ---
+  duration_ms: 4.508987
+  type: 'test'
+  ...
+# Subtest: Phase19 X: one-click focus once per round, simultaneous requests, private clues and migration
+ok 53 - Phase19 X: one-click focus once per round, simultaneous requests, private clues and migration
+  ---
+  duration_ms: 7.629378
+  type: 'test'
+  ...
+# Subtest: Phase19 X: zero, one and two contributors all yield noisy pair-or-none clues, no-motion focus cannot accuse
+ok 54 - Phase19 X: zero, one and two contributors all yield noisy pair-or-none clues, no-motion focus cannot accuse
+  ---
+  duration_ms: 23.312215
+  type: 'test'
+  ...
+# Subtest: Phase19 X: secret mission real dwell and undo semantics, bounded fatigue, result only reveal
+ok 55 - Phase19 X: secret mission real dwell and undo semantics, bounded fatigue, result only reveal
+  ---
+  duration_ms: 10.061423
+  type: 'test'
+  ...
+# Subtest: Phase19 X: majority hand test fences target and non-manipulators, real-time stop, no answer or extra vote
+ok 56 - Phase19 X: majority hand test fences target and non-manipulators, real-time stop, no answer or extra vote
+  ---
+  duration_ms: 5.335379
+  type: 'test'
+  ...
+# Subtest: Phase19 X: six-player hand test allows another manipulator; interrupted handoff is not a negative clue
+ok 57 - Phase19 X: six-player hand test allows another manipulator; interrupted handoff is not a negative clue
+  ---
+  duration_ms: 5.841394
+  type: 'test'
+  ...
+# Subtest: Phase19 X: autonomous hand test can move or remain silent, and interrupted reconnection cancels
+ok 58 - Phase19 X: autonomous hand test can move or remain silent, and interrupted reconnection cancels
+  ---
+  duration_ms: 8.652854
+  type: 'test'
+  ...
+# Subtest: Phase19 X: guided offline focus and hand test require no held pointer; full snapshot budget
+ok 59 - Phase19 X: guided offline focus and hand test require no held pointer; full snapshot budget
+  ---
+  duration_ms: 76.202321
+  type: 'test'
+  ...
+# Subtest: Phase19 X: late durable acknowledgement cannot publish an expired hand trial as negative evidence
+ok 60 - Phase19 X: late durable acknowledgement cannot publish an expired hand trial as negative evidence
+  ---
+  duration_ms: 21.884489
+  type: 'test'
+  ...
+# Subtest: Phase19 X HF01: all 4–6 seats confirm profile and mission before any normal gameplay; identical gate schema in all modes
+ok 61 - Phase19 X HF01: all 4–6 seats confirm profile and mission before any normal gameplay; identical gate schema in all modes
+  ---
+  duration_ms: 15.353701
+  type: 'test'
+  ...
+# Subtest: Phase19 X HF01: pending intro confirmation survives checkpoint and rejects old phase, reconnect and malformed data
+ok 62 - Phase19 X HF01: pending intro confirmation survives checkpoint and rejects old phase, reconnect and malformed data
+  ---
+  duration_ms: 1.797271
+  type: 'test'
+  ...
+# Subtest: Phase19 X HF01: durable runtime publishes completed intro only after final acknowledgement is persisted
+ok 63 - Phase19 X HF01: durable runtime publishes completed intro only after final acknowledgement is persisted
+  ---
+  duration_ms: 1.762926
+  type: 'test'
+  ...
+# Subtest: Z-A brain: all twelve personas, bounded emotions, isolated player memory and deterministic strategy
+ok 64 - Z-A brain: all twelve personas, bounded emotions, isolated player memory and deterministic strategy
+  ---
+  duration_ms: 3.095221
+  type: 'test'
+  ...
+# Subtest: Z-A authority uses brain motion and rebuilds identical private decision after handoff without exposing it
+ok 65 - Z-A authority uses brain motion and rebuilds identical private decision after handoff without exposing it
+  ---
+  duration_ms: 9.328175
+  type: 'test'
+  ...
+# Subtest: Z-B/D: 240 seeded fictional profiles x 5 situations; all personas/strategies, bounded choices and target-independent hand policy
+ok 66 - Z-B/D: 240 seeded fictional profiles x 5 situations; all personas/strategies, bounded choices and target-independent hand policy
+  ---
+  duration_ms: 133.713601
+  type: 'test'
+  ...
+# Subtest: Z-B: guarded strategy changes fiction odds, maintains the same lie when misdirecting and protects discovered facts
+ok 67 - Z-B: guarded strategy changes fiction odds, maintains the same lie when misdirecting and protects discovered facts
+  ---
+  duration_ms: 13.218813
+  type: 'test'
+  ...
+# Subtest: Z-B: strategic spontaneous plans are physically selectable and keep the same event eligibility for same-profile human/system matches
+ok 68 - Z-B: strategic spontaneous plans are physically selectable and keep the same event eligibility for same-profile human/system matches
+  ---
+  duration_ms: 8.447873
+  type: 'test'
+  ...
+# Subtest: Z-C: distributed zero-mode sensing stays pair-or-none and actual human contribution stays statistically informative
+ok 69 - Z-C: distributed zero-mode sensing stays pair-or-none and actual human contribution stays statistically informative
+  ---
+  duration_ms: 93.086032
+  type: 'test'
+  ...
+# Subtest: Z-C: willingness modifies ritual chance without bypassing active manipulators or changing existing verdict rules
+ok 70 - Z-C: willingness modifies ritual chance without bypassing active manipulators or changing existing verdict rules
+  ---
+  duration_ms: 3.296368
+  type: 'test'
+  ...
+# Subtest: Z-D: real decision trace, resolved collective ballot memory, nonexpired trial cancellation on handoff and no peer leakage
+ok 71 - Z-D: real decision trace, resolved collective ballot memory, nonexpired trial cancellation on handoff and no peer leakage
+  ---
+  duration_ms: 9.078001
+  type: 'test'
+  ...
+# Subtest: Z-D: offline training diagnostics only expose its own simulated brain and actual planned tokens
+ok 72 - Z-D: offline training diagnostics only expose its own simulated brain and actual planned tokens
+  ---
+  duration_ms: 4.096508
+  type: 'test'
+  ...
+# Subtest: Phase23: 105 complete scripted two-round authority matches, 4–6 seats and 0–2 manipulators, real dwell and final verdict
+ok 73 - Phase23: 105 complete scripted two-round authority matches, 4–6 seats and 0–2 manipulators, real dwell and final verdict
+  ---
+  duration_ms: 4001.429252
+  type: 'test'
+  ...
+# Subtest: Y: countermeasures are authority gated, bounded, private and survive restore
+ok 74 - Y: countermeasures are authority gated, bounded, private and survive restore
+  ---
+  duration_ms: 2.446529
+  type: 'test'
+  ...
+# Subtest: Y: sharing is opt-in, authentic, scoped to discussion, deduplicated and migrates
+ok 75 - Y: sharing is opt-in, authentic, scoped to discussion, deduplicated and migrates
+  ---
+  duration_ms: 2.599593
+  type: 'test'
+  ...
+# Subtest: Y03/Y07 ghost: authority skill hands over a full answer to Spirit Brain, fences human input and restores planned dwell
+ok 76 - Y03/Y07 ghost: authority skill hands over a full answer to Spirit Brain, fences human input and restores planned dwell
+  ---
+  duration_ms: 34.260587
+  type: 'test'
+  ...
+# Subtest: Y04: four seeded mission variants, actual motion, undo, distinct answers, speech-only, survival and restore
+ok 77 - Y04: four seeded mission variants, actual motion, undo, distinct answers, speech-only, survival and restore
+  ---
+  duration_ms: 1.623008
+  type: 'test'
+  ...
+# Subtest: Y08/Y09: identical one-time final runoff in zero and nonzero modes, stale votes fenced, final individual judgement scored privately
+ok 78 - Y08/Y09: identical one-time final runoff in zero and nonzero modes, stale votes fenced, final individual judgement scored privately
+  ---
+  duration_ms: 6.844465
+  type: 'test'
+  ...
+# Subtest: Y11: offline known manipulator training executes real four skill commands and autonomous dwell
+ok 79 - Y11: offline known manipulator training executes real four skill commands and autonomous dwell
+  ---
+  duration_ms: 18.334738
+  type: 'test'
+  ...
+# Subtest: Y02/Y12: blind evidence-only hypotheses over 1,400 seeded matches with and without countermeasures; no truth passed to voter
+ok 80 - Y02/Y12: blind evidence-only hypotheses over 1,400 seeded matches with and without countermeasures; no truth passed to voter
+  ---
+  duration_ms: 1745.131193
+  type: 'test'
+  ...
+# Subtest: C-H: 12 weighted persona repertoires, bounded intensity/chance, 12 ordinary kinds and stable random stream
+ok 81 - C-H: 12 weighted persona repertoires, bounded intensity/chance, 12 ordinary kinds and stable random stream
+  ---
+  duration_ms: 60.382256
+  type: 'test'
+  ...
+# Subtest: C-H: cooldown, scope, active-seat weighting, deadline and malformed checkpoint validation
+ok 82 - C-H: cooldown, scope, active-seat weighting, deadline and malformed checkpoint validation
+  ---
+  duration_ms: 4.1505
+  type: 'test'
+  ...
+# Subtest: C-H: actual RoomAuthority answer cues private/shared, zero/human parity, persisted handoff, expiry and legacy checkpoint
+ok 83 - C-H: actual RoomAuthority answer cues private/shared, zero/human parity, persisted handoff, expiry and legacy checkpoint
+  ---
+  duration_ms: 6.751025
+  type: 'test'
+  ...
+# Subtest: C-H: actual completed spontaneous speech can issue a cue but no cue is issued during its active interval
+ok 84 - C-H: actual completed spontaneous speech can issue a cue but no cue is issued during its active interval
+  ---
+  duration_ms: 2.077162
+  type: 'test'
+  ...
+# Subtest: C-H: real ritual success, failure, collapse cues match outcomes, reach all four seats and bypass cosmetic cooldown
+ok 85 - C-H: real ritual success, failure, collapse cues match outcomes, reach all four seats and bypass cosmetic cooldown
+  ---
+  duration_ms: 5.665522
+  type: 'test'
+  ...
+# Subtest: Phase21: public chapters reveal only confirmed fields, in any discovery order, with no new secret payload
+ok 86 - Phase21: public chapters reveal only confirmed fields, in any discovery order, with no new secret payload
+  ---
+  duration_ms: 1.233333
+  type: 'test'
+  ...
+# Subtest: Phase21: all new fictional narrative questions match canonical facts and physically selectable tokens across 120 profiles
+ok 87 - Phase21: all new fictional narrative questions match canonical facts and physically selectable tokens across 120 profiles
+  ---
+  duration_ms: 1300.016917
+  type: 'test'
+  ...
+# Subtest: Phase21: story horror motifs use confirmed facts only; incorrect and leading claims do not bias events
+ok 88 - Phase21: story horror motifs use confirmed facts only; incorrect and leading claims do not bias events
+  ---
+  duration_ms: 2.242918
+  type: 'test'
+  ...
+# Subtest: Phase22 result archive token is result-only, stable across host transfer and distinct between matches
+ok 89 - Phase22 result archive token is result-only, stable across host transfer and distinct between matches
+  ---
+  duration_ms: 3.851067
+  type: 'test'
+  ...
+1..89
+# tests 89
+# suites 0
+# pass 89
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 17261.834489
+
+--- archive: exit 0 ---
+
+> who-moved-it@0.1.0 test:archive
+> node scripts/test-phase22.mjs
+
+TAP version 13
+# Subtest: archive records once, only verified chapters, no chat or player identity
+ok 1 - archive records once, only verified chapters, no chat or player identity
+  ---
+  duration_ms: 2.431637
+  type: 'test'
+  ...
+# Subtest: non-result, aborted, invalid score, missing token and missing reveal ignored
+ok 2 - non-result, aborted, invalid score, missing token and missing reveal ignored
+  ---
+  duration_ms: 0.408708
+  type: 'test'
+  ...
+# Subtest: achievements, faction wins, storage failure and malformed data
+ok 3 - achievements, faction wins, storage failure and malformed data
+  ---
+  duration_ms: 3.018986
+  type: 'test'
+  ...
+# Subtest: archive is bounded to 500 records and resets explicitly
+ok 4 - archive is bounded to 500 records and resets explicitly
+  ---
+  duration_ms: 313.083079
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 414.394351
+
+--- performance: exit 0 ---
+
+> who-moved-it@0.1.0 test:performance
+> node scripts/test-phase23.mjs
+
+TAP version 13
+# Subtest: legacy fixed interpolation remains compatible and adaptive delay is bounded
+ok 1 - legacy fixed interpolation remains compatible and adaptive delay is bounded
+  ---
+  duration_ms: 20.635495
+  type: 'test'
+  ...
+# Subtest: 27 deterministic delay/loss/room-size combinations: no future interpolation or rewind
+ok 2 - 27 deterministic delay/loss/room-size combinations: no future interpolation or rewind
+  ---
+  duration_ms: 12662.389739
+  type: 'test'
+  ...
+# {"scenarios":27,"accepted":170974,"discardedLossOrReorder":153026,"maxDelay":180,"renderSamples":382320,"fixedDry":72794,"adaptiveDry":50}
+# Subtest: 60 simulated minutes at 60 Hz, five guests: bounded buffer, pause recovery, no extrapolation
+ok 3 - 60 simulated minutes at 60 Hz, five guests: bounded buffer, pause recovery, no extrapolation
+  ---
+  duration_ms: 4301.468569
+  type: 'test'
+  ...
+# 1080000 frame deliveries; virtual time, not physical device soak
+# Subtest: pressure governor preserves urgent edges, has bounded rate and recovers without queuing
+ok 4 - pressure governor preserves urgent edges, has bounded rate and recovers without queuing
+  ---
+  duration_ms: 0.426485
+  type: 'test'
+  ...
+# Subtest: actual RoomLink adapts only motion, keeps reliable commands and sanitizes RTT telemetry
+ok 5 - actual RoomLink adapts only motion, keeps reliable commands and sanitizes RTT telemetry
+  ---
+  duration_ms: 412.339289
+  type: 'test'
+  ...
+# Subtest: actual RoomLink: existing 15-second reconnect grace cancels on recovery and closes on expiry
+ok 6 - actual RoomLink: existing 15-second reconnect grace cancels on recovery and closes on expiry
+  ---
+  duration_ms: 1.544429
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 21552.926834
+
+--- qa: exit 0 ---
+
+> who-moved-it@0.1.0 test:qa
+> node scripts/test-phase24.mjs
+
+TAP version 13
+# Subtest: QA only exports enumerated event and phase fields; private raw values rejected
+ok 1 - QA only exports enumerated event and phase fields; private raw values rejected
+  ---
+  duration_ms: 7.242921
+  type: 'test'
+  ...
+# Subtest: QA ring bounded to 200 and records elapsed seconds
+ok 2 - QA ring bounded to 200 and records elapsed seconds
+  ---
+  duration_ms: 0.51643
+  type: 'test'
+  ...
+# Subtest: QA manual checklist has no automatic pass, rejects invalid and prototype keys
+ok 3 - QA manual checklist has no automatic pass, rejects invalid and prototype keys
+  ---
+  duration_ms: 0.345159
+  type: 'test'
+  ...
+# Subtest: QA reports detached copies, clear resets all and navigation resets phase deduplication
+ok 4 - QA reports detached copies, clear resets all and navigation resets phase deduplication
+  ---
+  duration_ms: 0.403461
+  type: 'test'
+  ...
+# Subtest: QA dialog opens, updates manual checklist and closes using DOM stub
+ok 5 - QA dialog opens, updates manual checklist and closes using DOM stub
+  ---
+  duration_ms: 5.530169
+  type: 'test'
+  ...
+# Subtest: QA capture subscribes and removes listeners, classifies without reading raw error messages
+ok 6 - QA capture subscribes and removes listeners, classifies without reading raw error messages
+  ---
+  duration_ms: 0.483221
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 452.040806
+
+--- beta: exit 0 ---
+
+> who-moved-it@0.1.0 test:beta
+> node scripts/test-phase25.mjs
+
+TAP version 13
+# Subtest: report defaults to no diagnostics; only allowed categories and severity
+ok 1 - report defaults to no diagnostics; only allowed categories and severity
+  ---
+  duration_ms: 20.354047
+  type: 'test'
+  ...
+# Subtest: opt-in report reconstructs only approved fields and never exports private data
+ok 2 - opt-in report reconstructs only approved fields and never exports private data
+  ---
+  duration_ms: 0.541766
+  type: 'test'
+  ...
+# Subtest: report bounded and no inferred manual passes
+ok 3 - report bounded and no inferred manual passes
+  ---
+  duration_ms: 26.090226
+  type: 'test'
+  ...
+# Subtest: dialog opt-in resets on open and closes; no automatic diagnostic access
+ok 4 - dialog opt-in resets on open and closes; no automatic diagnostic access
+  ---
+  duration_ms: 1.018918
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 567.967458
+
+--- signaling: exit 0 ---
+
+> who-moved-it@0.1.0 test:signaling
+> node --test tests/unit/shared-room.node.mjs tests/unit/short-invite.node.mjs
+
+TAP version 13
+# Subtest: 4 players share one code
+ok 1 - 4 players share one code
+  ---
+  duration_ms: 48.280929
+  type: 'test'
+  ...
+# Subtest: 5 players share one code
+ok 2 - 5 players share one code
+  ---
+  duration_ms: 1.546972
+  type: 'test'
+  ...
+# Subtest: 6 players share one code
+ok 3 - 6 players share one code
+  ---
+  duration_ms: 0.935337
+  type: 'test'
+  ...
+# Subtest: parallel reservations and independent credentials
+ok 4 - parallel reservations and independent credentials
+  ---
+  duration_ms: 0.728933
+  type: 'test'
+  ...
+# Subtest: handshake timeout releases slot, heartbeat maintains room beyond 10 minutes
+ok 5 - handshake timeout releases slot, heartbeat maintains room beyond 10 minutes
+  ---
+  duration_ms: 0.982438
+  type: 'test'
+  ...
+# Subtest: lock, rotate, close
+ok 6 - lock, rotate, close
+  ---
+  duration_ms: 1.012426
+  type: 'test'
+  ...
+# Subtest: HTTP integrated route supports 5 independent joins
+ok 7 - HTTP integrated route supports 5 independent joins
+  ---
+  duration_ms: 1688.058976
+  type: 'test'
+  ...
+# Subtest: public directory excludes private, locked, full and expired rooms
+ok 8 - public directory excludes private, locked, full and expired rooms
+  ---
+  duration_ms: 18.8171
+  type: 'test'
+  ...
+# Subtest: public directory HTTP list and join
+ok 9 - public directory HTTP list and join
+  ---
+  duration_ms: 104.202416
+  type: 'test'
+  ...
+# Subtest: authenticated resume preserves seat in locked room and rejects other tokens
+ok 10 - authenticated resume preserves seat in locked room and rejects other tokens
+  ---
+  duration_ms: 35.514058
+  type: 'test'
+  ...
+# Subtest: resume expiry is not extended by repeated requests
+ok 11 - resume expiry is not extended by repeated requests
+  ---
+  duration_ms: 0.454898
+  type: 'test'
+  ...
+# Subtest: HTTP resume route authenticates existing seat
+ok 12 - HTTP resume route authenticates existing seat
+  ---
+  duration_ms: 52.363286
+  type: 'test'
+  ...
+# Subtest: all codes have 8 characters and all 3 categories
+ok 13 - all codes have 8 characters and all 3 categories
+  ---
+  duration_ms: 221.791843
+  type: 'test'
+  ...
+# Subtest: store uses case-sensitive codes and unique active codes
+ok 14 - store uses case-sensitive codes and unique active codes
+  ---
+  duration_ms: 3.281951
+  type: 'test'
+  ...
+# Subtest: claim is atomic, status and answer require separate credentials
+ok 15 - claim is atomic, status and answer require separate credentials
+  ---
+  duration_ms: 11.947299
+  type: 'test'
+  ...
+# Subtest: wrong seat, malformed SDP, and expired invitations are refused
+ok 16 - wrong seat, malformed SDP, and expired invitations are refused
+  ---
+  duration_ms: 0.988718
+  type: 'test'
+  ...
+# Subtest: release only before answer; capacity bounded
+ok 17 - release only before answer; capacity bounded
+  ---
+  duration_ms: 1.139528
+  type: 'test'
+  ...
+# Subtest: HTTP end-to-end exchange, unauthorized requests and cross-site denial
+ok 18 - HTTP end-to-end exchange, unauthorized requests and cross-site denial
+  ---
+  duration_ms: 909.070321
+  type: 'test'
+  ...
+# Subtest: ten full minutes; wall clock changes cannot expire an invite
+ok 19 - ten full minutes; wall clock changes cannot expire an invite
+  ---
+  duration_ms: 1.02723
+  type: 'test'
+  ...
+# Subtest: claim and answer near expiry have bounded grace; never reusable after completion
+ok 20 - claim and answer near expiry have bounded grace; never reusable after completion
+  ---
+  duration_ms: 0.83418
+  type: 'test'
+  ...
+# Subtest: release restores original deadline; unknown, cancelled and expired are distinct
+ok 21 - release restores original deadline; unknown, cancelled and expired are distinct
+  ---
+  duration_ms: 1.138552
+  type: 'test'
+  ...
+# Subtest: abandoned handshake actually expires after grace
+ok 22 - abandoned handshake actually expires after grace
+  ---
+  duration_ms: 61.60022
+  type: 'test'
+  ...
+# Subtest: HTTP completed invitation is distinguished from missing or expired
+ok 23 - HTTP completed invitation is distinguished from missing or expired
+  ---
+  duration_ms: 500.486535
+  type: 'test'
+  ...
+# Subtest: answer exchange alone does not retire invite; owner confirms accepted join
+ok 24 - answer exchange alone does not retire invite; owner confirms accepted join
+  ---
+  duration_ms: 0.966643
+  type: 'test'
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2829.061718
+
+--- cloudflare: exit 0 ---
+TAP version 13
+# (node:6226) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 4 players, persistent handshake and resume
+ok 1 - 4 players, persistent handshake and resume
+  ---
+  duration_ms: 566.160144
+  type: 'test'
+  ...
+# Subtest: 5 players, persistent handshake and resume
+ok 2 - 5 players, persistent handshake and resume
+  ---
+  duration_ms: 155.416609
+  type: 'test'
+  ...
+# Subtest: 6 players, persistent handshake and resume
+ok 3 - 6 players, persistent handshake and resume
+  ---
+  duration_ms: 164.183977
+  type: 'test'
+  ...
+# Subtest: public directory, locks, expiration, rotation
+ok 4 - public directory, locks, expiration, rotation
+  ---
+  duration_ms: 83.346355
+  type: 'test'
+  ...
+# Subtest: CORS, JSON validation and forbidden origin
+ok 5 - CORS, JSON validation and forbidden origin
+  ---
+  duration_ms: 9.321661
+  type: 'test'
+  ...
+# Subtest: migration disabled by default; owner-only opt-in; joined guest only
+ok 6 - migration disabled by default; owner-only opt-in; joined guest only
+  ---
+  duration_ms: 27.254117
+  type: 'test'
+  ...
+# Subtest: persistent election, single winner, old owner fenced, remaining guest can resume
+ok 7 - persistent election, single winner, old owner fenced, remaining guest can resume
+  ---
+  duration_ms: 167.184417
+  type: 'test'
+  ...
+# Subtest: active game blocks election and accept; recovered host cancels offer
+ok 8 - active game blocks election and accept; recovered host cancels offer
+  ---
+  duration_ms: 73.601207
+  type: 'test'
+  ...
+# Subtest: v2 cloud lobby opts in atomically, rejects old clients, preserves mode and privacy across election
+ok 9 - v2 cloud lobby opts in atomically, rejects old clients, preserves mode and privacy across election
+  ---
+  duration_ms: 102.390289
+  type: 'test'
+  ...
+# Subtest: v2 pre-start cloud lock cancels pending election and fences stale host starts
+ok 10 - v2 pre-start cloud lock cancels pending election and fences stale host starts
+  ---
+  duration_ms: 132.254775
+  type: 'test'
+  ...
+# Subtest: lease fence exposes authenticated host age and epoch; stale owner cannot renew after election
+ok 11 - lease fence exposes authenticated host age and epoch; stale owner cannot renew after election
+  ---
+  duration_ms: 67.449942
+  type: 'test'
+  ...
+# Subtest: owner-only bounded checkpoint, persistence, epoch/sequence fencing, unlock cleanup
+ok 12 - owner-only bounded checkpoint, persistence, epoch/sequence fencing, unlock cleanup
+  ---
+  duration_ms: 79.40913
+  type: 'test'
+  ...
+# Subtest: TURN access requires current room credential; persistent per-member issue limit
+ok 13 - TURN access requires current room credential; persistent per-member issue limit
+  ---
+  duration_ms: 33.797817
+  type: 'test'
+  ...
+# Subtest: TURN provider response validation and secret isolation
+ok 14 - TURN provider response validation and secret isolation
+  ---
+  duration_ms: 3.624817
+  type: 'test'
+  ...
+# Subtest: protocol 3: lock requires checkpoint, then transfer only to elected guest; old host becomes recovery seat
+ok 15 - protocol 3: lock requires checkpoint, then transfer only to elected guest; old host becomes recovery seat
+  ---
+  duration_ms: 211.406346
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2904.942967
+
+--- ui18: exit 0 ---
+PASS practice UI mount: physical category navigation only, no external vocabulary preview
+PASS multiplayer UI mount: visible idle words, no external controls, authoritative answer board (DOM/canvas stub)
+PASS HF04 profile dialog: initial open after briefing, close/reopen, live discoveries, private-data filtering, new match and disposal (DOM stub)
+PASS HF03 dialog yields during 10-second speech, stays closed and can be reopened after
+PASS HF05 bitmap failure, context recovery and phase transitions keep idle vocabulary visible (DOM/canvas stub)
+PASS Phase23 actual board: idle/hidden RAF suspension, release on hide, latest-state recovery, stale-frame fence, pagehide/pageshow and listener cleanup
+
+--- ui19: exit 0 ---
+PASS HF03 actual multiplayer UI mount: private prompt, countdown, question lock and draft retention, early stop, ellipsis history and resume (DOM stub)
+PASS HF05 vote-to-question transition clears vote overlay and updates question controls (DOM stub)
+PASS Phase19 X real multiplayer UI: one-click private focus, note retention, per-recipient clue and mission visibility
+PASS Phase19 X discussion UI: vote, test status, interrupted evidence and resumed discussion
+PASS Phase19 X result UI: actual movement and mission reveal only at RESULT
+PASS Phase19 X transcript contradiction: alias and uncertain-answer suppression
+PASS Y Preview: public-only investigation and private evidence deduplication
+PASS HF01 profile then mission acknowledgement, role-private task and all-player input gate
+PASS HF01 recipient-only flash and button-operated private history
+PASS HF01 7-second cue timer and 5-second hold CSS, queued clues, duplicate suppression and no-result silence
+PASS Y: private ghost skill command, diverse mission progress, runoff and score UI
+PASS C-H DOM: recipient-only cue, same shared cue, deadline/duplicate/pause/visibility fences, F8 setting, private mix and reduced motion, new match and ritual outcome
+PASS C-H real multiplayer mount: role-independent presentation of recipient-specific authority view and shared cue
+PASS C-H Web Audio graph stub: explicit opt-in, 15 cues, capped gains/pan/voices, throttled accepted-frame friction, mute/suspend/resume and close
+PASS Phase23 Web Audio graph: 100 interrupted cues immediately disconnect voice/envelope/panner without waiting for asynchronous ended event
+

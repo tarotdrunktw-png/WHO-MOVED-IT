@@ -236,3 +236,6 @@ button{border-radius:7px;background:linear-gradient(180deg,#382d24,#2a231d);bord
 
 /* Phase24 QA: independent scrollable dialog; no board geometry changes. */
 .qa-center{max-height:85vh;overflow:auto;width:min(640px,94vw)}.qa-checks{display:grid;gap:.4rem;margin:1rem 0}.qa-checks label{display:flex;align-items:center;justify-content:space-between;gap:1rem}.qa-checks select{width:auto;min-width:6rem}.qa-center button{margin:.25rem}.qa-center p{overflow-wrap:anywhere}
+
+/* Phase 25 beta notices and report: no layout changes to the board. */
+.beta-center{max-width:680px;line-height:1.65;overflow-wrap:anywhere}.beta-center label{display:block;margin:.65rem 0}.beta-center select{display:block;width:100%;min-height:44px}.beta-center .inline{display:flex;align-items:flex-start;gap:.5rem}.beta-center .inline input{width:auto;min-width:18px;min-height:18px}.beta-center button{min-height:44px;margin:.25rem}#open-beta{min-height:44px;white-space:normal}
