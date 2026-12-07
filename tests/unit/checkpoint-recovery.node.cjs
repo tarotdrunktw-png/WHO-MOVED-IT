@@ -356,8 +356,8 @@ test('Z-D: offline training diagnostics only expose its own simulated brain and 
  const {TrainingSession}=load('game-host/src/training.js');const t=new TrainingSession(()=>.1,false);t.question('你叫什麼名字？');t.step();const d=t.debugBrain();assert(d.decision.strategy);assert(d.planned.length);assert.equal(d.trace.at(-1).kind,'answer');assert(!('brainTrace' in t.view));assert(!('decision' in t.view));
 });
 
-test('Z-D: 21 complete scripted two-round authority matches, 4–6 seats and 0–2 manipulators, real dwell and final verdict',()=>{
- let matches=0,answers=0;for(const n of [4,5,6])for(const count of n===6?[0,1,2]:[0,1])for(let run=0;run<3;run++){
+test('Phase23: 105 complete scripted two-round authority matches, 4–6 seats and 0–2 manipulators, real dwell and final verdict',()=>{
+ let matches=0,answers=0;for(const n of [4,5,6])for(const count of n===6?[0,1,2]:[0,1])for(let run=0;run<15;run++){
   const roster=Array.from({length:n},(_,i)=>({id:'z'+i,name:'玩家'+i})),weights=Array(n===6?3:2).fill(0);weights[count]=1;
   let a=new RoomAuthority('sim','z0',roster,{...rules,mode:count?'CLASSIC':'UNKNOWN',manipulatorWeights:weights},()=>.1);const cp=a.checkpoint(0,1000);cp.profileSeed=Math.imul(matches+1,2654435761)>>>0;cp.spiritStyle=generateSpiritProfile(cp.profileSeed).motion;a=RoomAuthority.restore(cp,0,1000,undefined,()=>.1);a.enableIntro();for(const p of roster){action(a,p.id,'intro-profile');action(a,p.id,'intro-mission');}assert(!a.paused);
   const manipulators=roster.filter(p=>a.view(p.id).privateState.faction==='MANIPULATOR').map(p=>p.id);assert.equal(manipulators.length,count);let mono=0;
@@ -372,7 +372,7 @@ test('Z-D: 21 complete scripted two-round authority matches, 4–6 seats and 0�
    assert.equal(a.view('z0').publicState.phase,'DISCUSSION');for(const p of roster)action(a,p.id,'ready',{ready:true});assert.equal(a.view('z0').publicState.phase,r===0?'VOTE':'FINAL_JUDGEMENT');for(const p of roster)action(a,p.id,'vote',{choices:r===0?[]:manipulators});
   }
   assert.equal(a.view('z0').publicState.outcome,'SEEKERS_WIN');assert.equal(a.view('z0').publicState.history.length,2*n);const saved=a.checkpoint(mono,1000);assert(saved.brainTrace.length<=32);assert.equal(saved.verdictMemory.length,2);assert(Buffer.byteLength(JSON.stringify(saved))<100000);matches++;
- }assert.equal(matches,21);assert.equal(answers,216);
+ }assert.equal(matches,105);assert.equal(answers,1080);
 });
 
 test('Y: countermeasures are authority gated, bounded, private and survive restore',()=>{

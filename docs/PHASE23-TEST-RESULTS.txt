@@ -1,0 +1,60 @@
+Phase23 actual test results (Node v22.16.0; TypeScript 5.8.3)
+=== recovery ===
+ok 73 - Phase23: 105 complete scripted two-round authority matches, 4–6 seats and 0–2 manipulators, real dwell and final verdict
+1..89
+# tests 89
+# pass 89
+# fail 0
+# duration_ms 18232.042244
+=== archive ===
+1..4
+# tests 4
+# pass 4
+# fail 0
+# duration_ms 343.666867
+=== signaling ===
+1..24
+# tests 24
+# pass 24
+# fail 0
+# duration_ms 1645.435656
+=== cloud ===
+1..15
+# tests 15
+# pass 15
+# fail 0
+# duration_ms 1189.291411
+=== performance ===
+# {"scenarios":27,"accepted":170974,"discardedLossOrReorder":153026,"maxDelay":180,"renderSamples":382320,"fixedDry":72794,"adaptiveDry":50}
+# 1080000 frame deliveries; virtual time, not physical device soak
+1..6
+# tests 6
+# pass 6
+# fail 0
+# duration_ms 1575.535843
+=== UI18 ===
+PASS practice UI mount: physical category navigation only, no external vocabulary preview
+PASS multiplayer UI mount: visible idle words, no external controls, authoritative answer board (DOM/canvas stub)
+PASS HF04 profile dialog: initial open after briefing, close/reopen, live discoveries, private-data filtering, new match and disposal (DOM stub)
+PASS HF03 dialog yields during 10-second speech, stays closed and can be reopened after
+PASS HF05 bitmap failure, context recovery and phase transitions keep idle vocabulary visible (DOM/canvas stub)
+PASS Phase23 actual board: idle/hidden RAF suspension, release on hide, latest-state recovery, stale-frame fence, pagehide/pageshow and listener cleanup
+=== UI19 ===
+PASS HF03 actual multiplayer UI mount: private prompt, countdown, question lock and draft retention, early stop, ellipsis history and resume (DOM stub)
+PASS HF05 vote-to-question transition clears vote overlay and updates question controls (DOM stub)
+PASS Phase19 X real multiplayer UI: one-click private focus, note retention, per-recipient clue and mission visibility
+PASS Phase19 X discussion UI: vote, test status, interrupted evidence and resumed discussion
+PASS Phase19 X result UI: actual movement and mission reveal only at RESULT
+PASS Phase19 X transcript contradiction: alias and uncertain-answer suppression
+PASS Y Preview: public-only investigation and private evidence deduplication
+PASS HF01 profile then mission acknowledgement, role-private task and all-player input gate
+PASS HF01 recipient-only flash and button-operated private history
+PASS HF01 7-second cue timer and 5-second hold CSS, queued clues, duplicate suppression and no-result silence
+PASS Y: private ghost skill command, diverse mission progress, runoff and score UI
+PASS C-H DOM: recipient-only cue, same shared cue, deadline/duplicate/pause/visibility fences, F8 setting, private mix and reduced motion, new match and ritual outcome
+PASS C-H real multiplayer mount: role-independent presentation of recipient-specific authority view and shared cue
+PASS C-H Web Audio graph stub: explicit opt-in, 15 cues, capped gains/pan/voices, throttled accepted-frame friction, mute/suspend/resume and close
+PASS Phase23 Web Audio graph: 100 interrupted cues immediately disconnect voice/envelope/panner without waiting for asynchronous ended event
+=== targeted typecheck ===
+PASS: main.ts + authority-worker.ts and imported dependencies
+Not executed: project-wide Vitest, full Vite build, real browser/device tests.

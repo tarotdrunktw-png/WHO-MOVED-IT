@@ -102,3 +102,14 @@ class ContextStub {constructor(){this.state='suspended';this.sampleRate=8000;thi
  audio.setMix({...mix,quiet:true});assert.equal(ctx.gains[1].gain.value,0);audio.setMix({...mix,prefs:{...prefs,master:0}});assert.equal(ctx.state,'suspended');assert.equal(ctx.gains[0].gain.value,0);audio.setMix(mix);assert.equal(ctx.state,'running');audio.disable();assert.equal(ctx.state,'suspended');assert(!audio.on);assert(await audio.enable());assert.equal(created,1);audio.dispose();assert.equal(ctx.state,'closed');assert(!audio.on);assert(!await audio.enable());
  const unsupported=new HorrorAudio(()=>{throw Error('unsupported');});assert(!await unsupported.enable());unsupported.dispose();console.log('PASS C-H Web Audio graph stub: explicit opt-in, 15 cues, capped gains/pan/voices, throttled accepted-frame friction, mute/suspend/resume and close');
 }
+
+// Phase23: stop() may finish asynchronously in a real browser. Verify immediate graph cleanup.
+{
+ class AsyncStopContext extends ContextStub{
+  createOscillator(){const n=super.createOscillator();n.stop=function(t){this.stopped=true;this.stopAt=t;};return n;}
+  createBufferSource(){const n=super.createBufferSource();n.stop=function(t){this.stopped=true;this.stopAt=t;};return n;}
+ }
+ const ctx=new AsyncStopContext(),audio=new HorrorAudio(()=>ctx);audio.setMix({active:true,ambientActive:true,prefs:{level:3,master:65,ambient:50,events:50,reduced:false},atmosphere:'uneasy',quiet:false});assert(await audio.enable());
+ try{for(let i=0;i<100;i++){const start=ctx.gains.length;audio.play(horrorCue('collapse',i+1),0,6500);const envelopes=ctx.gains.slice(start);assert(envelopes.length>0);audio.stopCue();assert(envelopes.every(n=>n.out===null),'effect envelope must disconnect even without onended');assert(ctx.sources.slice(4).every(n=>n.out===null&&n.onended===null));assert(ctx.pans.at(-1).out===null);}
+ console.log('PASS Phase23 Web Audio graph: 100 interrupted cues immediately disconnect voice/envelope/panner without waiting for asynchronous ended event');}finally{audio.dispose();}
+}

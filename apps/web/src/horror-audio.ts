@@ -9,7 +9,7 @@ function defaultContext(){const C=globalThis.AudioContext??(globalThis as typeof
 /** Local synthesis only. The engine never reads roles, drag inputs, raw AI state or microphones. */
 export class HorrorAudio{
  private context?:AudioContext;private master?:GainNode;private ambient?:GainNode;private events?:GainNode;private friction?:GainNode;private drone?:GainNode;private wind?:GainNode;private noise?:AudioBuffer;private loops:AudioScheduledSourceNode[]=[];
- private voices=new Set<AudioScheduledSourceNode>();private eventPanner?:StereoPannerNode;private mix?:HorrorMix;private mixKey='';private enabled=false;private enabling=false;private disposed=false;private generation=0;private running=false;
+ private voices=new Set<AudioScheduledSourceNode>();private voiceNodes=new Map<AudioScheduledSourceNode,AudioNode[]>();private eventPanner?:StereoPannerNode;private mix?:HorrorMix;private mixKey='';private enabled=false;private enabling=false;private disposed=false;private generation=0;private running=false;
  private motionSample?:{at:number;x:number;y:number;epoch:number;layout:number};
  constructor(private readonly createContext:AudioFactory=defaultContext){}
  get on(){return this.enabled;}
@@ -64,7 +64,7 @@ export class HorrorAudio{
   const distance=Math.hypot(sample.x-old.x,sample.y-old.y),v=dt<=350&&distance<=160?unit(distance/dt*1000/220)*.3:0;
   const t=this.context.currentTime,p=this.friction.gain;p.cancelScheduledValues(t);p.setTargetAtTime(v,t,.035);p.setTargetAtTime(0,t+.15,.08);
  }
- private track(src:AudioScheduledSourceNode,nodes:AudioNode[]){this.voices.add(src);src.onended=()=>{this.voices.delete(src);try{src.disconnect();for(const node of nodes)node.disconnect();}catch{}};}
+ private track(src:AudioScheduledSourceNode,nodes:AudioNode[]){this.voices.add(src);this.voiceNodes.set(src,nodes);src.onended=()=>this.releaseVoice(src);}
  private voice(kind:'noise'|'tone',out:AudioNode,offset:number,duration:number,frequency:number,peak:number,endFrequency?:number,attack=.1,q=.8){
   const c=this.context;if(!c||!this.noise||duration<.05||this.voices.size>=12)return;
   const start=c.currentTime+.025+offset,stop=start+duration,envelope=this.gain(c,.0001);let src:AudioScheduledSourceNode;const nodes:AudioNode[]=[envelope];
@@ -99,7 +99,8 @@ export class HorrorAudio{
    case 'release':o(0,3.3,196,.105,196,.8);o(.35,2.9,293.66,.075,293.66,.9);n(0,3,430,.08,200,.7,.65);break;
   }
  }
- stopCue(){for(const src of this.voices){try{src.stop();}catch{}try{src.disconnect();}catch{}}this.voices.clear();try{this.eventPanner?.disconnect();}catch{}this.eventPanner=undefined;}
+ private releaseVoice(src:AudioScheduledSourceNode){this.voices.delete(src);const nodes=this.voiceNodes.get(src)??[];this.voiceNodes.delete(src);src.onended=null;try{src.disconnect();}catch{}for(const node of nodes){try{node.disconnect();}catch{}}}
+ stopCue(){for(const src of this.voices){try{src.stop();}catch{}this.releaseVoice(src);}try{this.eventPanner?.disconnect();}catch{}this.eventPanner=undefined;}
  private closeGraph(){this.stopCue();for(const src of this.loops){try{src.stop();src.disconnect();}catch{}}this.loops=[];const c=this.context;this.context=undefined;this.master=this.ambient=this.events=this.friction=this.drone=this.wind=undefined;this.noise=undefined;this.motionSample=undefined;this.running=false;this.mixKey='';if(c&&c.state!=='closed')void c.close().catch(()=>{});}
  dispose(){this.disposed=true;this.generation++;this.enabling=false;this.enabled=false;this.closeGraph();}
 }

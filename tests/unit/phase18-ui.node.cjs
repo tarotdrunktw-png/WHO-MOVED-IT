@@ -43,3 +43,24 @@ failBlit=true;drawn=[];recoverBoard.waiting(roster,4);assert(idleWords.every(w=>
 const canvas=recoverPanel.find(x=>x.tag==='canvas');contextLost=true;drawn=[];canvas.fire('contextlost');raf(performance.now()+300);assert.equal(drawn.length,0);contextLost=false;canvas.fire('contextrestored');assert(idleWords.every(w=>drawn.includes(w)));
 for(const phase of ['VOTE','QUESTION','DISCUSSION','QUESTION']){drawn=[];recoverBoard.update({...a.view('p0').publicState,phase},false);assert(idleWords.every(w=>drawn.includes(w)),phase);}
 recoverBoard.dispose();console.log('PASS HF05 bitmap failure, context recovery and phase transitions keep idle vocabulary visible (DOM/canvas stub)');
+
+// Phase23: actual mounted board with a controllable render scheduler and page events.
+{
+ const oldRaf=global.requestAnimationFrame,oldCancel=global.cancelAnimationFrame,oldDoc=global.document,oldWindow=global.window;
+ const tasks=new Map(),docEvents=new Map(),winEvents=new Map();let rid=0;
+ global.requestAnimationFrame=fn=>{tasks.set(++rid,fn);return rid;};global.cancelAnimationFrame=id=>tasks.delete(id);
+ global.document={...oldDoc,hidden:false,addEventListener:(k,f)=>docEvents.set(k,f),removeEventListener:k=>docEvents.delete(k)};
+ global.window={...oldWindow,addEventListener:(k,f)=>winEvents.set(k,f),removeEventListener:k=>winEvents.delete(k)};
+ const inputs=[],motion=[],root=new El(),b=mountNetworkBoard(root,()=> 'room',p=>inputs.push(p),true,()=>[],()=>{},f=>motion.push(f));
+ const tick=()=>{const list=[...tasks];tasks.clear();for(const [,fn] of list)fn(performance.now()+40);};
+ try{
+  assert.equal(tasks.size,0,'unmounted/hidden board should not render');b.waiting(roster,4);assert.equal(tasks.size,0,'idle board should not animate');
+  const question={...v.publicState,phase:'QUESTION'};b.update(question,false);drawn=[];b.update(question,false);assert.equal(drawn.length,0,'unchanged idle state should not rebuild board');assert.equal(tasks.size,0);
+  b.update(v.publicState,true,true);b.snapshot(updated);assert.equal(tasks.size,1);const canvas=root.find(x=>x.tag==='canvas');canvas.setPointerCapture=()=>{};canvas.hasPointerCapture=()=>true;canvas.releasePointerCapture=()=>{};
+  const e={pointerId:1,isPrimary:true,pointerType:'mouse',button:0,clientX:updated.position.x,clientY:updated.position.y,preventDefault(){}};canvas.onpointerdown(e);assert(inputs.at(-1)?.held);
+  document.hidden=true;docEvents.get('visibilitychange')();assert.equal(inputs.at(-1).held,false);assert.equal(tasks.size,0);const releaseCount=inputs.length;const incoming={...updated,seq:updated.seq+1,position:{x:401,y:381}};const motions=motion.length;drawn=[];b.snapshot(incoming);assert.equal(motion.length,motions);assert.equal(tasks.size,0);assert.equal(drawn.length,0);
+  document.hidden=false;docEvents.get('visibilitychange')();assert.equal(tasks.size,1);assert.equal(inputs.length,releaseCount);b.snapshot(updated);assert.equal(motion.length,motions,'stale snapshot must remain rejected after foreground');tick();
+  winEvents.get('pagehide')();assert.equal(tasks.size,0);b.snapshot({...incoming,seq:incoming.seq+1});assert.equal(tasks.size,0);winEvents.get('pageshow')();assert.equal(tasks.size,1);b.reset();assert.equal(tasks.size,0);b.dispose();assert.equal(docEvents.size,0);assert.equal(winEvents.size,0);
+  console.log('PASS Phase23 actual board: idle/hidden RAF suspension, release on hide, latest-state recovery, stale-frame fence, pagehide/pageshow and listener cleanup');
+ }finally{b.dispose();global.requestAnimationFrame=oldRaf;global.cancelAnimationFrame=oldCancel;global.document=oldDoc;global.window=oldWindow;}
+}
