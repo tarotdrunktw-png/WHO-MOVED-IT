@@ -1,3 +1,4 @@
+import {ART,artPath} from './art-paths';
 import {setHorrorGlobal,subscribeHorror} from './horror-preferences';
 import {mountSpiritTraining} from './spirit-training';
 import {mountPlayerGuide} from './player-guide';
@@ -20,9 +21,9 @@ const btn=(label:string,to:string)=>`<button type="button" data-page="${to}">${l
 function render(){
  disposeGuide?.();disposeGuide=undefined;disposeDrag?.();disposeDrag=undefined;
  const header=`<header><div class="brand">WHO MOVED IT? <small> / 碟仙：誰在動？</small></div><button type="button" id="open-guide" class="quiet">遊玩說明／教學</button><button type="button" id="safe" class="quiet">安全模式 F8</button></header>`;
- const foot=`<footer>開發版本 0.1 · PHASE 19-C–H · HORROR <span>多人通靈推理遊戲</span></footer>`;
+ const foot=`<footer>開發版本 0.1 · PHASE 20 · ART FOUNDATION <span>多人通靈推理遊戲</span></footer>`;
  let body='';
- if(page==='home') body=`<section class="hero"><div class="art" aria-hidden="true"><div class="ring"></div><div class="sigil">↑</div><i class="candle c1"></i><i class="candle c2"></i></div><div class="intro"><p class="eyebrow">A SOCIAL DEDUCTION RITUAL</p><h1>碟仙<span>誰在動？</span></h1><p class="tagline">所有人都說自己沒有動。<br>那麼，究竟是誰？</p><nav>${btn('建立房間','create')}${btn('加入房間','join')}${btn('單人練習','practice')}${btn('遊戲設定','settings')}${btn('玩法說明','help')}</nav><p class="muted">4–6 人 · 秘密操控 · 真相揭露</p></div></section>`;
+ if(page==='home') body=`<section class="hero"><div class="art" aria-hidden="true"><img class="ritual-hero-art" src="${artPath(ART.hero)}" alt="" width="800" height="800"><div class="art-caption">THE RITUAL · 子夜請仙</div></div><div class="intro"><p class="eyebrow">A SOCIAL DEDUCTION RITUAL</p><h1>碟仙<span>誰在動？</span></h1><p class="tagline">所有人都說自己沒有動。<br>那麼，究竟是誰？</p><nav>${btn('建立房間','create')}${btn('加入房間','join')}${btn('單人練習','practice')}${btn('遊戲設定','settings')}${btn('玩法說明','help')}</nav><p class="muted ritual-meta"><span>4–6 人連線</span><span>秘密身分</span><span>心理推理</span></p></div></section>`;
  else {let title='';let content='';
  if(page==='create'){title='建立房間';content=`<p class="hint">建立多人 P2P 房間；語音尚未開放。</p><form id="room"><label>玩家名稱<input name="name" required value="${esc(settings.name)}"></label><label>操盤模式<select name="mode"><option value="UNKNOWN">未知模式</option><option value="CLASSIC">經典模式</option><option value="SPIRIT">純靈異模式（已知零操盤者）</option></select></label><label id="zero-label">零操盤者機率 <output id="zero-value">20%</output><input name="zero" type="range" min="0" max="50" value="20" step="5"></label><div id="distribution" class="hint"></div><label class="inline"><input type="checkbox" name="voice" checked> 預定啟用語音（尚未實作）</label><button class="primary" type="submit">開啟房間</button></form><div id="lobby" aria-live="polite"></div>`;}
  if(page==='join'){title='加入房間';content='<div id="guest-room"></div>';}

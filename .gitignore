@@ -15,3 +15,7 @@ backup*/
 .wmi-backup*/
 WMI-*-diagnostics.json
 *.bak
+
+# Local Blender editable hero source and automatic backup; PNG art is tracked when generated.
+assets/blender/phase20-hero.blend
+assets/blender/*.blend1

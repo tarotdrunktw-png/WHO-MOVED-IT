@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" fill="none">
+<defs><radialGradient id="table"><stop stop-color="#694b32"/><stop offset="1" stop-color="#171411"/></radialGradient><radialGradient id="dish" cx=".35" cy=".25" r=".8"><stop stop-color="#f6ead0"/><stop offset=".73" stop-color="#d7c4a5"/><stop offset=".92" stop-color="#89785f"/><stop offset="1" stop-color="#c5af8e"/></radialGradient><pattern id="grain" width="11" height="9" patternUnits="userSpaceOnUse"><path d="M1 2h3m4 5h2" stroke="#b9986a" stroke-opacity=".12"/></pattern></defs>
+<circle cx="300" cy="300" r="294" fill="url(#table)" stroke="#886a46" stroke-width="1"/><circle cx="300" cy="300" r="294" fill="url(#grain)"/>
+<g stroke="#b39462" opacity=".7"><circle cx="300" cy="300" r="267"/><circle cx="300" cy="300" r="251" stroke-dasharray="2 7"/><circle cx="300" cy="300" r="222"/><circle cx="300" cy="300" r="199"/><path d="M300 33V567M33 300H567M111 111L489 489M489 111L111 489" stroke-opacity=".45"/><path d="M300 56l244 244-244 244L56 300Z"/><path d="M300 78l192 111v222L300 522 108 411V189Z"/></g>
+<g fill="#c5a471" font-family="serif" font-size="24" text-anchor="middle"><text x="300" y="89">問</text><text x="522" y="308">答</text><text x="300" y="532">送</text><text x="78" y="308">請</text></g>
+<circle cx="311" cy="317" r="139" fill="#080706" opacity=".6"/><circle cx="300" cy="300" r="139" fill="url(#dish)" stroke="#e0c9a4" stroke-width="2"/><circle cx="300" cy="300" r="114" stroke="#a59377" stroke-width="2"/><circle cx="300" cy="300" r="108" stroke="#a59377" stroke-dasharray="1 6"/><circle cx="300" cy="300" r="89" stroke="#8f7958" stroke-opacity=".35"/>
+<path d="M300 207l-31 61h22v109h18V268h22Z" fill="#762e2a"/><circle cx="300" cy="390" r="5" fill="#762e2a"/>
+</svg>
