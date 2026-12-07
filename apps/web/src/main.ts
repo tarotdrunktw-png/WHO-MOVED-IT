@@ -1,3 +1,4 @@
+import {mountArchive} from './player-archive';
 import {ART,artPath} from './art-paths';
 import {setHorrorGlobal,subscribeHorror} from './horror-preferences';
 import {mountSpiritTraining} from './spirit-training';
@@ -21,11 +22,12 @@ const btn=(label:string,to:string)=>`<button type="button" data-page="${to}">${l
 function render(){
  disposeGuide?.();disposeGuide=undefined;disposeDrag?.();disposeDrag=undefined;
  const header=`<header><div class="brand">WHO MOVED IT? <small> / 碟仙：誰在動？</small></div><button type="button" id="open-guide" class="quiet">遊玩說明／教學</button><button type="button" id="safe" class="quiet">安全模式 F8</button></header>`;
- const foot=`<footer>開發版本 0.1 · PHASE 21 · MEMORY CHAPTERS <span>多人通靈推理遊戲</span></footer>`;
+ const foot=`<footer>開發版本 0.1 · PHASE 22 · PLAYER ARCHIVE <span>多人通靈推理遊戲</span></footer>`;
  let body='';
- if(page==='home') body=`<section class="hero"><div class="art" aria-hidden="true"><img class="ritual-hero-art" src="${artPath(ART.hero)}" alt="" width="800" height="800"><div class="art-caption">THE RITUAL · 子夜請仙</div></div><div class="intro"><p class="eyebrow">A SOCIAL DEDUCTION RITUAL</p><h1>碟仙<span>誰在動？</span></h1><p class="tagline">所有人都說自己沒有動。<br>那麼，究竟是誰？</p><nav>${btn('建立房間','create')}${btn('加入房間','join')}${btn('單人練習','practice')}${btn('遊戲設定','settings')}${btn('玩法說明','help')}</nav><p class="muted ritual-meta"><span>4–6 人連線</span><span>秘密身分</span><span>心理推理</span></p></div></section>`;
+ if(page==='home') body=`<section class="hero"><div class="art" aria-hidden="true"><img class="ritual-hero-art" src="${artPath(ART.hero)}" alt="" width="800" height="800"><div class="art-caption">THE RITUAL · 子夜請仙</div></div><div class="intro"><p class="eyebrow">A SOCIAL DEDUCTION RITUAL</p><h1>碟仙<span>誰在動？</span></h1><p class="tagline">所有人都說自己沒有動。<br>那麼，究竟是誰？</p><nav>${btn('建立房間','create')}${btn('加入房間','join')}${btn('單人練習','practice')}${btn('玩家紀錄與收藏','archive')}${btn('遊戲設定','settings')}${btn('玩法說明','help')}</nav><p class="muted ritual-meta"><span>4–6 人連線</span><span>秘密身分</span><span>心理推理</span></p></div></section>`;
  else {let title='';let content='';
  if(page==='create'){title='建立房間';content=`<p class="hint">建立多人 P2P 房間；語音尚未開放。</p><form id="room"><label>玩家名稱<input name="name" required value="${esc(settings.name)}"></label><label>操盤模式<select name="mode"><option value="UNKNOWN">未知模式</option><option value="CLASSIC">經典模式</option><option value="SPIRIT">純靈異模式（已知零操盤者）</option></select></label><label id="zero-label">零操盤者機率 <output id="zero-value">20%</output><input name="zero" type="range" min="0" max="50" value="20" step="5"></label><div id="distribution" class="hint"></div><label class="inline"><input type="checkbox" name="voice" checked> 預定啟用語音（尚未實作）</label><button class="primary" type="submit">開啟房間</button></form><div id="lobby" aria-live="polite"></div>`;}
+ if(page==='archive'){title='玩家紀錄與收藏';content='<div id="archive-mount" class="player-archive"></div>';}
  if(page==='join'){title='加入房間';content='<div id="guest-room"></div>';}
  if(page==='host-room'){title='房主邀請管理';content='<div id="host-room"></div>';}
  if(page==='practice'){title='單人練習';content=`<p class="hint">選擇完整 AI 對局教學、碟子練習或連線診斷。</p><button class="primary" data-page="training">完整 AI 對局教學 ›</button><br><br><button class="primary" data-page="training-manipulator">操盤者實作教學 ›</button><br><br><button class="primary" data-page="drag">碟子操作測試 ›</button><br><br><button class="primary" data-page="peer">WebRTC P2P 連線測試 ›</button><br><br><button id="core-test" class="primary">執行本機核心測試</button><div id="core-result" class="hint" role="status">尚未執行</div>`;}
@@ -38,7 +40,7 @@ function render(){
  app.innerHTML=header+`<div class="stage">${body}<p id="notice" role="status">${esc(notice)}</p></div>`+foot+'<dialog id="player-guide"></dialog>';
  const guide=mountPlayerGuide(app.querySelector<HTMLDialogElement>('#player-guide')!);disposeGuide=guide.dispose;app.querySelector<HTMLButtonElement>('#open-guide')!.onclick=()=>guide.open();const guideStart=app.querySelector<HTMLButtonElement>('#guide-start');if(guideStart)guideStart.onclick=()=>guide.open();
  app.dataset.safe=String(settings.horror===0); wire();
- const training=app.querySelector<HTMLElement>('#training-mount');if(training)disposeDrag=mountSpiritTraining(training,page==='training-manipulator');const mount=app.querySelector<HTMLElement>('#drag-mount');if(mount)disposeDrag=mountSaucerTest(mount,settings.name); const peer=app.querySelector<HTMLElement>('#peer-mount');if(peer)disposeDrag=mountPeerTest(peer); const host=app.querySelector<HTMLElement>('#host-room');if(host)disposeDrag=mountRoom(host,'host',roomName,roomCapacity,roomOptions);const guest=app.querySelector<HTMLElement>('#guest-room');if(guest)disposeDrag=mountRoom(guest,'guest',settings.name);
+ const archive=app.querySelector<HTMLElement>('#archive-mount');if(archive)mountArchive(archive);const training=app.querySelector<HTMLElement>('#training-mount');if(training)disposeDrag=mountSpiritTraining(training,page==='training-manipulator');const mount=app.querySelector<HTMLElement>('#drag-mount');if(mount)disposeDrag=mountSaucerTest(mount,settings.name); const peer=app.querySelector<HTMLElement>('#peer-mount');if(peer)disposeDrag=mountPeerTest(peer); const host=app.querySelector<HTMLElement>('#host-room');if(host)disposeDrag=mountRoom(host,'host',roomName,roomCapacity,roomOptions);const guest=app.querySelector<HTMLElement>('#guest-room');if(guest)disposeDrag=mountRoom(guest,'guest',settings.name);
 }
 function notify(s:string){notice=s;const e=app.querySelector('#notice');if(e)e.textContent=s;}
 function save(){setHorrorGlobal(settings);try{localStorage.setItem('wmi-settings-v1',JSON.stringify(settings));return true;}catch{return false;}}

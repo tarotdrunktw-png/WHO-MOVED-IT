@@ -14,7 +14,8 @@
     "test": "vitest run --config vitest.config.ts",
     "start": "node scripts/serve-room.mjs",
     "test:signaling": "node --test tests/unit/shared-room.node.mjs tests/unit/short-invite.node.mjs",
-    "test:recovery": "node scripts/test-recovery.mjs"
+    "test:recovery": "node scripts/test-recovery.mjs",
+    "test:archive": "node scripts/test-phase22.mjs"
   },
   "devDependencies": {
     "typescript": "5.8.3",

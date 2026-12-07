@@ -224,3 +224,12 @@ button{border-radius:7px;background:linear-gradient(180deg,#382d24,#2a231d);bord
 @media(prefers-reduced-motion:reduce){.ritual-emblem{transition:none}.ritual-screen .ritual-vote-card{animation:none!important}}
 
 .story-chapters{margin-block:1rem;padding:1rem;border:1px solid #846a49;border-radius:.6rem;overflow-wrap:anywhere}.story-chapters h5{margin:.8rem 0 .25rem;color:#d7b88a}.story-chapters p{margin:.25rem 0 .7rem;line-height:1.6}.story-ending{white-space:pre-line;line-height:1.7;border-top:1px solid #846a49;padding-top:1rem}
+
+/* Phase 22: local player archive */
+.player-archive { display:grid; gap:.65rem; overflow-wrap:anywhere; }
+.player-archive h3 { color:var(--gold,#cfb18a); margin-top:1rem; }
+.player-archive p { margin:.2rem 0; }
+.player-archive details { border:1px solid #776043; padding:.7rem; border-radius:.5rem; }
+.player-archive summary { cursor:pointer; min-height:44px; align-content:center; }
+.player-archive label { display:flex; align-items:center; gap:.5rem; }
+.player-archive button { min-height:44px; }
