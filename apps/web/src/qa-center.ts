@@ -1,5 +1,5 @@
 // Phase 24: bounded, local-only QA telemetry. Never accept raw errors, views or identifiers.
-export const QA_VERSION='Phase25-Public-Beta';
+export const QA_VERSION='Version1.0-RC1';
 export const QA_EVENTS=['page','phase','reconnect','recovered','authority-fatal','script-error','promise-rejection','resource-error','background','foreground','offline','online'] as const;
 export const QA_PHASES=['LOBBY','QUESTION','ANSWER','DISCUSSION','VOTE','FINAL_JUDGEMENT','RESULT'] as const;
 export const QA_CASES=[['players4','4 人完整對局'],['players5','5 人完整對局'],['players6','6 人完整對局'],['zero','零操盤者盲測'],['one','單操盤者盲測'],['two','雙操盤者盲測'],['privacy','秘密身分與感知隔離'],['skills','四項反制技能及任務'],['ritual','公審、重新表決及送仙'],['speech','問答、突發靈語及故事'],['horror','聲光事件與安全模式'],['archive','成就及收藏保存'],['resume','斷線與15秒重連'],['handoff','房主轉移'],['android','Android Chrome'],['ios','iOS Safari'],['desktop','Windows Chrome / Edge'],['soak','實機連續60分鐘'],['deploy','正式環境驗證']] as const;

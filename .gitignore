@@ -24,3 +24,6 @@ WMI-Phase24-QA*.json
 
 # Local beta diagnostics and manual release evidence
 WMI-Phase25-*.json
+
+# Local RC acceptance evidence
+WMI-RC1-*.json

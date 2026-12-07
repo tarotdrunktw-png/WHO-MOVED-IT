@@ -1,0 +1,6 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {VERSION,CASES,TASKS,manualTemplate,readiness} from '../../scripts/rc-gate.mjs';
+const d='test-digest';const auto=()=>({schema:1,version:VERSION,manifest:d,checks:TASKS.map(([id])=>({id,status:'pass'}))});const manual=()=>({...manualTemplate(d),checks:CASES.map(id=>({id,status:'pass'}))});
+test('manual template never assumes a pass',()=>assert.ok(manualTemplate(d).checks.every(x=>x.status==='pending')));
+test('requires both complete reports',()=>{assert.equal(readiness(d,auto(),null).ready,false);assert.equal(readiness(d,null,manual()).ready,false);assert.equal(readiness(d,auto(),manual()).ready,true);});
+test('stale version or manifest cannot authorize readiness',()=>{assert.equal(readiness(d,{...auto(),manifest:'old'},manual()).ready,false);assert.equal(readiness(d,auto(),{...manual(),version:'old'}).ready,false);});
+test('missing, failed, pending or duplicate checks block readiness',()=>{for(const status of ['fail','pending']){const m=manual();m.checks[0].status=status;assert.equal(readiness(d,auto(),m).ready,false);}const m=manual();m.checks[0]=m.checks[1];assert.equal(readiness(d,auto(),m).ready,false);const a=auto();a.checks.pop();assert.equal(readiness(d,a,manual()).ready,false);});
